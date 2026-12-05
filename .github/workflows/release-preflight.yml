@@ -18,7 +18,7 @@ jobs:
       matrix:
         os: [macos-15, windows-2025]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       PYTHONUTF8: '1'
     steps:
@@ -49,3 +49,6 @@ jobs:
         run: npm audit --audit-level=high
       - name: Check exact registry dependency versions against OSV
         run: python scripts/audit-dependencies.py
+
+      - name: Validate frozen native worker before building installers
+        run: python scripts/preflight-freeze.py
