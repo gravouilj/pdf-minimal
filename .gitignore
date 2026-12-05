@@ -45,3 +45,6 @@ inventory.json
 source-review.json
 
 .venv-build/
+
+# Tauri generates platform-specific schemas during compilation.
+/src-tauri/gen/schemas/
