@@ -117,6 +117,33 @@ def compress_file(p, out, level):
     gs_run(['-sDEVICE=pdfwrite',f'-dPDFSETTINGS={preset}',f'-sOutputFile={out}', '-f',str(p)])
     if not out.is_file() or len(reader(out, edit=False).pages)!=count: raise UserError('Le PDF généré n’a pas passé le contrôle du nombre de pages.')
 
+def target_size(q):
+    if 'target_bytes' not in q:
+        return None
+    size=q['target_bytes']
+    if type(size) is not int or not 1<=size<=10**12:
+        raise UserError('Taille cible invalide.')
+    return size
+
+def compress_to_target(p, candidate, target, before):
+    """Try existing presets, preferring less compression. Never recompress a result."""
+    if before<=target:
+        reader(p,edit=False)
+        return 'already',before,None
+    best=before
+    attempt=candidate.with_name('attempt.pdf')
+    for level in ('light','recommended','maximum'):
+        compress_file(p,attempt,level)
+        size=attempt.stat().st_size
+        if size<best:
+            os.replace(attempt,candidate)
+            best=size
+        else:
+            attempt.unlink()
+        if best<=target:
+            return 'met',best,level
+    return 'missed',best,None
+
 def output_path(value, inputs):
     if not isinstance(value,str): raise UserError('Destination invalide.')
     p=Path(value).expanduser().absolute()
@@ -153,6 +180,7 @@ def compress_batch(q):
         raise UserError('Sélectionnez un fichier.')
     level=q.get('level','recommended')
     profile(level)
+    target=target_size(q)
     destination=q.get('destination')
     if not isinstance(destination,str):
         raise UserError('Destination invalide.')
@@ -168,9 +196,13 @@ def compress_batch(q):
             p=source(value,{'.pdf'})
             # Numbered names in a new directory prevent same-name collisions.
             out=final/f'{i:04d}-{p.stem[:80]}-compressed.pdf'
-            result=run({'op':'compress','paths':[str(p)],'destination':str(out),'level':level})
+            request={'op':'compress','paths':[str(p)],'destination':str(out),'level':level}
+            if target is not None: request['target_bytes']=target
+            result=run(request)
             row.update(status='saved' if result['saved'] else 'unchanged',
                        before=result['before'],bytes=result['bytes'])
+            if target is not None:
+                row['target_status']=result['target_status']
             if result['saved']:
                 row['output']=out.name
         except UserError as e:
@@ -243,9 +275,17 @@ def run(q):
     dst=output_path(q.get('destination'),inputs)
     with tempfile.TemporaryDirectory(prefix='pdfminimal-') as td:
         tmp=Path(td); raw=tmp/'original.pdf'; candidate=tmp/'compressed.pdf'; before=sum(p.stat().st_size for p in inputs)
+        target_info={}
         if op=='compress':
-            compress_file(inputs[0],candidate,q.get('level','recommended'))
-            if candidate.stat().st_size>=before: return {'saved':False,'before':before,'bytes':before,'message':'Ce niveau ne réduit pas le fichier. L’original est conservé.'}
+            target=target_size(q)
+            if target is None:
+                compress_file(inputs[0],candidate,q.get('level','recommended'))
+                best=candidate.stat().st_size
+            else:
+                status,best,_=compress_to_target(inputs[0],candidate,target,before)
+                target_info={'target_status':status,'target_bytes':target}
+            if best>=before:
+                return {'saved':False,'before':before,'bytes':before,'message':'Ce niveau ne réduit pas le fichier. L’original est conservé.',**target_info}
             chosen=candidate
             compression_before=before
         else:
@@ -288,7 +328,7 @@ def run(q):
         pages=len(reader(chosen,edit=False).pages)
         size=chosen.stat().st_size
         atomic_copy(chosen,dst)
-        return {'saved':True,'before':before,'bytes':size,'pages':pages,'compressed':chosen==candidate,'compression_before':compression_before,'name':dst.name}
+        return {'saved':True,'before':before,'bytes':size,'pages':pages,'compressed':chosen==candidate,'compression_before':compression_before,'name':dst.name,**target_info}
 
 def main():
     try:

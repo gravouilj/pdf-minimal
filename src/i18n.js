@@ -15,6 +15,12 @@ export const languages = {
 };
 export const messages = {
   "fr": {
+    "targetMode": "Taille cible",
+    "targetHint": "Essaie les trois profils, du plus léger au plus fort. La limite n’est pas garantie.",
+    "targetAmount": "Taille maximale par PDF",
+    "targetAlready": "Le document respecte déjà la limite.",
+    "targetMet": "Taille cible atteinte.",
+    "targetMissed": "Taille cible non atteinte.",
     "batchAction": "Compresser les PDF",
     "batchHint": "Chaque PDF sera traité séparément. Les copies réduites seront enregistrées dans un nouveau dossier.",
     "batchDone": "Compression par lots terminée",
@@ -140,6 +146,12 @@ export const messages = {
     "updateDetails": "Confidentialité et fonctionnement"
   },
   "en": {
+    "targetMode": "Target size",
+    "targetHint": "Tries the three presets, from lightest to strongest. The limit is not guaranteed.",
+    "targetAmount": "Maximum size per PDF",
+    "targetAlready": "The document is already within the limit.",
+    "targetMet": "Target size reached.",
+    "targetMissed": "Target size not reached.",
     "batchAction": "Compress PDFs",
     "batchHint": "Each PDF is processed separately. Smaller copies are saved in a new folder.",
     "batchDone": "Batch compression complete",
@@ -265,6 +277,12 @@ export const messages = {
     "updateDetails": "Privacy and how it works"
   },
   "es": {
+    "targetMode": "Tamaño objetivo",
+    "targetHint": "Prueba los tres perfiles, del más suave al más fuerte. No se garantiza el límite.",
+    "targetAmount": "Tamaño máximo por PDF",
+    "targetAlready": "El documento ya cumple el límite.",
+    "targetMet": "Tamaño objetivo alcanzado.",
+    "targetMissed": "Tamaño objetivo no alcanzado.",
     "batchAction": "Comprimir PDF",
     "batchHint": "Cada PDF se procesa por separado. Las copias reducidas se guardan en una nueva carpeta.",
     "batchDone": "Compresión por lotes finalizada",
@@ -390,6 +408,12 @@ export const messages = {
     "updateDetails": "Privacidad y funcionamiento"
   },
   "de": {
+    "targetMode": "Zielgröße",
+    "targetHint": "Testet die drei Profile von leicht bis stark. Das Limit ist nicht garantiert.",
+    "targetAmount": "Maximale Größe pro PDF",
+    "targetAlready": "Das Dokument liegt bereits innerhalb des Limits.",
+    "targetMet": "Zielgröße erreicht.",
+    "targetMissed": "Zielgröße nicht erreicht.",
     "batchAction": "PDFs komprimieren",
     "batchHint": "Jede PDF-Datei wird einzeln verarbeitet. Kleinere Kopien werden in einem neuen Ordner gespeichert.",
     "batchDone": "Stapelkomprimierung abgeschlossen",
@@ -515,6 +539,12 @@ export const messages = {
     "updateDetails": "Datenschutz und Funktionsweise"
   },
   "it": {
+    "targetMode": "Dimensione obiettivo",
+    "targetHint": "Prova i tre profili, dal più leggero al più forte. Il limite non è garantito.",
+    "targetAmount": "Dimensione massima per PDF",
+    "targetAlready": "Il documento rispetta già il limite.",
+    "targetMet": "Dimensione obiettivo raggiunta.",
+    "targetMissed": "Dimensione obiettivo non raggiunta.",
     "batchAction": "Comprimi PDF",
     "batchHint": "Ogni PDF viene elaborato separatamente. Le copie ridotte vengono salvate in una nuova cartella.",
     "batchDone": "Compressione in batch completata",
@@ -640,6 +670,12 @@ export const messages = {
     "updateDetails": "Privacy e funzionamento"
   },
   "pt": {
+    "targetMode": "Tamanho pretendido",
+    "targetHint": "Testa os três perfis, do mais leve ao mais forte. O limite não é garantido.",
+    "targetAmount": "Tamanho máximo por PDF",
+    "targetAlready": "O documento já respeita o limite.",
+    "targetMet": "Tamanho pretendido atingido.",
+    "targetMissed": "Tamanho pretendido não atingido.",
     "batchAction": "Comprimir PDFs",
     "batchHint": "Cada PDF é processado separadamente. As cópias menores são guardadas numa nova pasta.",
     "batchDone": "Compressão em lote concluída",
@@ -765,6 +801,12 @@ export const messages = {
     "updateDetails": "Privacidade e funcionamento"
   },
   "ja": {
+    "targetMode": "目標サイズ",
+    "targetHint": "弱い圧縮から強い圧縮まで3つの設定を試します。上限は保証されません。",
+    "targetAmount": "PDFごとの最大サイズ",
+    "targetAlready": "すでに上限以下です。",
+    "targetMet": "目標サイズに達しました。",
+    "targetMissed": "目標サイズに達しませんでした。",
     "batchAction": "PDFをまとめて圧縮",
     "batchHint": "PDFは個別に処理され、サイズが小さくなったコピーは新しいフォルダーに保存されます。",
     "batchDone": "一括圧縮が完了しました",
@@ -890,6 +932,12 @@ export const messages = {
     "updateDetails": "プライバシーと動作について"
   },
   "zh-Hans": {
+    "targetMode": "目标大小",
+    "targetHint": "从轻度到强力依次尝试三种预设，不保证达到上限。",
+    "targetAmount": "每个 PDF 的最大大小",
+    "targetAlready": "文档已在限制以内。",
+    "targetMet": "已达到目标大小。",
+    "targetMissed": "未达到目标大小。",
     "batchAction": "批量压缩 PDF",
     "batchHint": "每个 PDF 单独处理，压缩后的较小副本保存在新文件夹中。",
     "batchDone": "批量压缩完成",
@@ -1015,6 +1063,12 @@ export const messages = {
     "updateDetails": "隐私和工作方式"
   },
   "zh-Hant": {
+    "targetMode": "目標大小",
+    "targetHint": "從輕度到強力依次嘗試三種預設，不保證達到上限。",
+    "targetAmount": "每個 PDF 的最大大小",
+    "targetAlready": "文件已在限制以內。",
+    "targetMet": "已達到目標大小。",
+    "targetMissed": "未達到目標大小。",
     "batchAction": "批次壓縮 PDF",
     "batchHint": "每個 PDF 分別處理，壓縮後較小的副本會儲存在新資料夾中。",
     "batchDone": "批次壓縮完成",
@@ -1140,6 +1194,12 @@ export const messages = {
     "updateDetails": "隱私與運作方式"
   },
   "ar": {
+    "targetMode": "الحجم المستهدف",
+    "targetHint": "يجرب الإعدادات الثلاثة من الضغط الخفيف إلى القوي. الحد غير مضمون.",
+    "targetAmount": "الحجم الأقصى لكل PDF",
+    "targetAlready": "المستند ضمن الحد بالفعل.",
+    "targetMet": "تم بلوغ الحجم المستهدف.",
+    "targetMissed": "لم يتم بلوغ الحجم المستهدف.",
     "batchAction": "ضغط ملفات PDF",
     "batchHint": "تتم معالجة كل ملف على حدة. تُحفظ النسخ الأصغر في مجلد جديد.",
     "batchDone": "اكتمل الضغط الدفعي",
@@ -1265,6 +1325,12 @@ export const messages = {
     "updateDetails": "الخصوصية وطريقة العمل"
   },
   "hi": {
+    "targetMode": "लक्ष्य आकार",
+    "targetHint": "हल्के से अधिक संपीड़न तक तीन विकल्प आज़माता है। सीमा की गारंटी नहीं है।",
+    "targetAmount": "प्रति PDF अधिकतम आकार",
+    "targetAlready": "दस्तावेज़ पहले से सीमा के भीतर है।",
+    "targetMet": "लक्ष्य आकार प्राप्त हुआ।",
+    "targetMissed": "लक्ष्य आकार प्राप्त नहीं हुआ।",
     "batchAction": "PDF फ़ाइलें संपीड़ित करें",
     "batchHint": "हर PDF अलग संसाधित होती है। छोटी प्रतियाँ नए फ़ोल्डर में सहेजी जाती हैं।",
     "batchDone": "बैच संपीड़न पूरा हुआ",
