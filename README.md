@@ -4,7 +4,7 @@
 
 **Compress, merge, convert and remove PDF pages locally. Free, open source, unlimited. No uploads, no account, no subscription.**
 
-Developed by [Enjevenir](https://enjevenir.vercel.app/). PDF Minimal is a multilingual desktop application with 11 language variants. The macOS Apple Silicon build is currently in pre-release validation; Windows x64 and Intel Mac installers are not yet validated. Only published installers are listed below.
+Developed by [Enjevenir](https://enjevenir.vercel.app/). PDF Minimal is a multilingual desktop application with 11 language variants. The macOS Apple Silicon preview has passed local functional testing, and the Windows x64 preview has passed automated build and engine tests. Final installers are pending distribution and installation review; Intel Mac remains untested. Only published installers are listed below.
 
 ## Download PDF Minimal
 
@@ -38,7 +38,7 @@ Optional weekly update checks and a manual check use public GitHub release metad
 
 **Can I merge PDF files or convert JPG to PDF without uploading them?** Yes. Merge, image conversion, PDF to JPEG and page removal are all local operations.
 
-**Is PDF Minimal available for Windows and Mac?** The application targets both systems; only the Apple Silicon Mac preview is validated so far. The download table above lists actual published installers, not planned ones.
+**Is PDF Minimal available for Windows and Mac?** The application targets both systems; the Apple Silicon preview has been locally tested and Windows x64 has passed CI build and engine tests; final installation testing remains pending. The download table above lists actual published installers, not planned ones.
 
 **How do I update PDF Minimal?** Use the Updates dialog or macOS application menu. Optional weekly checks are off by default. Download the matching installer and install it manually.
 
@@ -71,7 +71,7 @@ The table is an overview, not a complete license manifest. Native codecs, bundle
 
 ## Installation and source code
 
-The project aims to provide standalone installers; no development tools are needed by end users after installation. Current preview builds are not notarized or commercially signed. Follow the platform's security instructions only for a trusted download. See [build instructions](DEVELOPMENT.md), [distribution requirements](DISTRIBUTION.md) and [release process](RELEASE-PROCESS.md).
+The project aims to provide standalone installers; no development tools are needed by end users after installation. Windows setup may download Microsoft WebView2 if it is missing; PDF operations remain offline after installation. Current preview builds are not notarized or commercially signed. Follow the platform's security instructions only for a trusted download. See [build instructions](DEVELOPMENT.md), [distribution requirements](DISTRIBUTION.md) and [release process](RELEASE-PROCESS.md).
 
 ## License
 

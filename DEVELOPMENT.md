@@ -25,7 +25,7 @@ Install Microsoft C++ Build Tools, Rust stable MSVC (at least 1.94), Node.js, Py
 .\build-windows.ps1
 ```
 
-Set `PDFMINIMAL_GS_SOURCE` to the Ghostscript installation directory or executable if detection fails. The script creates an NSIS installer with the WebView2 offline installer and a SHA-256 file. A manually triggered GitHub Actions workflow builds and smoke-tests a Windows x64 candidate. Installer upload is disabled by default; enable it only after distribution review. It does not publish releases.
+Set `PDFMINIMAL_GS_SOURCE` to the Ghostscript installation directory or executable if detection fails. An internet connection may be needed during setup if WebView2 is not already present; no network access is required for PDF operations. The script creates an NSIS installer with on-demand WebView2 bootstrapper installation and a SHA-256 file. A manually triggered GitHub Actions workflow builds and smoke-tests a Windows x64 candidate. Installer upload is disabled by default; enable it only after distribution review. It does not publish releases.
 
 HEIC/HEIF input uses the macOS system `sips` decoder. The Windows candidate does not support HEIC/HEIF; Windows native WIC support requires separate implementation and testing. The build does not distribute pillow-heif or its HEVC libraries.
 
