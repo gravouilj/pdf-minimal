@@ -1,11 +1,19 @@
 # Changelog
 
-## 1.0.0 — Unreleased publication candidate
+## 1.1.0 — Development candidate (not published)
+- Compress multiple PDFs individually in one operation. Keep originals and report saved, unchanged and failed documents.
+- Select a maximum size per PDF; try the existing presets from light to maximum, with up to three attempts. Report when the limit is not reached.
+- Set image resolution (72, 96, 150, 200 or 300 DPI) and optionally convert to grayscale using native Ghostscript options.
+- Select a folder and optionally include subfolders; skip links and non-PDF files.
+- Keep the existing four tabs, eleven language variants, optional update checks and voluntary support. No new dependencies or AI.
+- Native preflight 47552411294 passed the complete frozen-worker/Ghostscript tests on macOS and Windows. Desktop installer, final distribution/source review and clean-machine tests remain pending.
+
+## 1.0.0 — First public release (2026-12-05)
 - Upgrade Pillow to 13.0.0 and use CPython 3.15.2 on both release targets following security review. Restrict image decoding to the declared input format and test all supported standard formats, EXIF orientation and corrupt/mismatched inputs.
 - Check exact registry dependency versions against public advisories before builds; previous Pillow 12.3.0 draft binaries are superseded and must not be published.
 - Freeze the four PDF tools, eleven language variants and voluntary support model after macOS preview validation and Windows CI build/engine tests.
 - Use the on-demand Microsoft WebView2 bootstrapper instead of bundling the full offline installer on Windows. Internet access may be required at setup only; PDF operations remain local.
-- Final binary distribution, signing, corresponding-source and clean-machine checks remain pending.
+- Both retained installers passed hosted-runner installation, startup and engine tests; the public release was published on 2026-12-05. Commercial signing/notarization and complete third-party redistribution review were not established.
 
 
 ## 0.7.2 — Unreleased candidate (local macOS testing completed; distribution review pending)
