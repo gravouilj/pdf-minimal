@@ -11,6 +11,8 @@ Free, open-source, unlimited PDF tools for macOS Apple Silicon and Windows x64.
 
 The macOS DMG is ad-hoc signed, not Apple-notarized. Windows setup is not commercially signed and may require an internet connection to install Microsoft WebView2 if missing. Verify the SHA-256 of your download and follow the operating system's documented security procedures for trusted individual applications. Do not disable system security protections. Intel Mac and Windows ARM64 are not offered in this release.
 
+If Gatekeeper blocks the Mac app on first launch, see the [illustrated macOS first-launch guide](https://github.com/gravouilj/pdf-minimal#macos-first-launch) and [Apple's security guidance](https://support.apple.com/en-us/102445). Only approve an individual app if you trust the download, have verified its integrity and accept the risks. The DMG and EXE are the installers; the source ZIPs and checksum files are supporting materials.
+
 ## Installer checksums and source revisions
 
 | Platform | SHA-256 |
