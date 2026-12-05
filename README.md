@@ -16,6 +16,34 @@ Compress, merge, convert and remove PDF pages locally. Free, open source and unl
 
 Official publisher: [Enjevenir](https://enjevenir.vercel.app/). GitHub Releases is the official download channel. Use the direct installer links above when available; the release pages provide checksums, sources and installation information.
 
+## Installation
+
+Choose the installer for your platform, not the source archive:
+
+- **macOS (Apple Silicon):** download the `.dmg`, open it and drag PDF Minimal into Applications.
+- **Windows (x64):** download and run the `.exe`. Setup may need internet access to obtain Microsoft WebView2 if it is missing; PDF processing works offline afterwards.
+
+The `-sources.zip` archives contain source code and third-party materials for transparency and license obligations. The `.sha256` files, when provided, are integrity checksums, not installers. Compare your download's SHA-256 with the digest shown for the official GitHub release asset. A matching checksum checks file integrity; it does not replace code signing or prove an application is safe.
+
+### macOS first launch
+
+PDF Minimal 1.0.0 is ad-hoc signed, without an Apple Developer ID signature or Apple notarization. macOS Gatekeeper may therefore show an alert that Apple cannot check PDF Minimal for malicious software. This is a genuine security warning, not proof that malware was detected or that the app is safe.
+
+Only if you trust the official Enjevenir download, have verified its integrity, and choose to accept the risk of running non-notarized software:
+
+1. Try to launch PDF Minimal from Applications. If the verification alert blocks it, choose **Done**.
+2. Open **System Settings → Privacy & Security** and scroll down to **Security**.
+3. Next to the message about PDF Minimal, choose **Open Anyway**.
+4. Confirm the exception for this app and authenticate if macOS asks.
+
+<img src="docs/screenshots/macos-open-anyway.webp" alt="Actual macOS Privacy and Security settings in French, showing PDF Minimal blocked and the Open Anyway (Ouvrir quand même) button" width="568">
+
+*Actual screenshot from the macOS 1.0.0 installation test (French system language). The button may be available for only about an hour after the first launch attempt.*
+
+Subsequent launches of the same approved app should work normally. Keep Gatekeeper enabled. Do not override warnings that explicitly report malware, a damaged app or a revoked authorization. Managed Macs may restrict this exception.
+
+See Apple's official guide: [Safely open apps on your Mac](https://support.apple.com/en-us/102445).
+
 ## Why keep your PDFs offline?
 
 Online tools such as iLovePDF Web are convenient, but their server-side tools require sending your documents to a third party. [iLovePDF's security policy](https://www.ilovepdf.com/help/security) states that standard uploaded files are normally deleted within two hours; its desktop app also supports local processing.
