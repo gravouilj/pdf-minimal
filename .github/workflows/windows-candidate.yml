@@ -1,0 +1,64 @@
+# Manual build only. No public release, no signing secrets, no deployment.
+name: Windows x64 candidate
+on:
+  workflow_dispatch:
+    inputs:
+      upload_candidate:
+        description: 'Upload installer only after distribution review (default: build/test only)'
+        type: boolean
+        required: false
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: '1'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Rust stable
+        shell: pwsh
+        run: |
+          rustup update stable
+          rustup default stable-x86_64-pc-windows-msvc
+          cargo --version
+      - name: Official Ghostscript AGPL 10.08.0
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = Join-Path $env:RUNNER_TEMP 'gs10080w64.exe'
+          Invoke-WebRequest 'https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10080/gs10080w64.exe' -OutFile $installer
+          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne '52a91b8bf09298788d7a57b9206127026c23eacd75405f0a131e26dc381dce50') { throw 'Ghostscript SHA-256 mismatch' }
+          $p = Start-Process -FilePath $installer -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Ghostscript installation failed' }
+          $gs = Get-ChildItem "$env:ProgramFiles\gs" -Recurse -Filter gswin64c.exe | Where-Object { $_.FullName -match '10\.08\.0' } | Select-Object -First 1
+          if (-not $gs) { throw 'Ghostscript 10.08.0 not found' }
+          "PDFMINIMAL_GS_SOURCE=$($gs.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Build and test candidate
+        shell: pwsh
+        run: .\build-windows.ps1
+      - name: JavaScript regression tests
+        shell: pwsh
+        run: npm.cmd test
+      - name: Archive reviewed candidate (no release publication)
+        if: ${{ inputs.upload_candidate }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: PDF-Minimal-Windows-x64-test
+          path: |
+            release-local/PDF-Minimal-*-Windows-x64.exe
+            release-local/PDF-Minimal-*-Windows-x64.exe.sha256
+            release-local/audit/PDF-Minimal-*-Windows-x64/inventory.json
+            src-tauri/runtime/notices/
+          if-no-files-found: error
+          retention-days: 7

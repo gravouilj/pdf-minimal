@@ -1,0 +1,250 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Local document worker. JSON over stdin/stdout; no network or telemetry."""
+import base64, json, os, re, shutil, subprocess, sys, tempfile, warnings
+from pathlib import Path
+from pypdf import PdfReader, PdfWriter
+from PIL import Image, ImageOps
+# Treat decompression-bomb warnings as failures, rather than allocating unbounded image buffers.
+warnings.simplefilter('error', Image.DecompressionBombWarning)
+# Use the macOS system decoder instead of redistributing HEVC libraries.
+SIPS = Path('/usr/bin/sips')
+HEIC_EXTENSIONS = {'.heic', '.heif'}
+def heic_supported():
+    return sys.platform == 'darwin' and SIPS.is_file()
+
+PROFILES = {'maximum': ('/screen', 96, 50), 'recommended': ('/ebook', 150, 78), 'light': ('/printer', 300, 92)}
+class UserError(Exception): pass
+
+def decode_heic(p, destination):
+    if not heic_supported():
+        raise UserError('Format de fichier non pris en charge.')
+    env = {k:v for k,v in os.environ.items() if not k.startswith('DYLD_') and k not in ('LD_LIBRARY_PATH', 'LD_PRELOAD')}
+    env['LC_ALL'] = 'C'
+    def sips(*args):
+        return subprocess.run([str(SIPS), *args], env=env, cwd=destination.parent,
+                              capture_output=True, text=True, timeout=120)
+    error = 'Impossible de décoder cette image HEIC. L’original est intact.'
+    properties = sips('-g', 'pixelWidth', '-g', 'pixelHeight', str(p))
+    width = re.search(r'^\s*pixelWidth:\s*(\d+)\s*$', properties.stdout, re.M)
+    height = re.search(r'^\s*pixelHeight:\s*(\d+)\s*$', properties.stdout, re.M)
+    if properties.returncode or not width or not height:
+        raise UserError(error)
+    pixels = int(width[1]) * int(height[1])
+    if not 0 < pixels <= Image.MAX_IMAGE_PIXELS:
+        raise UserError(error)
+    result = sips('-s', 'format', 'png', str(p), '--out', str(destination))
+    if result.returncode or not destination.is_file():
+        raise UserError(error)
+    with Image.open(destination) as image:
+        if image.format != 'PNG':
+            raise UserError(error)
+    return destination
+
+
+def gs_path():
+    bundled = os.getenv('PDFMINIMAL_BUNDLED_GS')
+    if bundled:
+        p = Path(bundled)
+        if p.is_file(): return str(p.resolve())
+        raise UserError('Le moteur Ghostscript intégré est introuvable.')
+    if getattr(sys, 'frozen', False):
+        raise UserError('Moteur intégré non configuré.')
+    paths = [Path('/opt/homebrew/bin/gs'), Path('/usr/local/bin/gs'), Path('/opt/local/bin/gs')]
+    for name in ('gswin64c', 'gswin32c', 'gs'):
+        found = shutil.which(name)
+        if found: paths.append(Path(found))
+    for env in ('ProgramFiles', 'ProgramFiles(x86)'):
+        if os.getenv(env):
+            paths.extend(sorted((Path(os.environ[env])/'gs').glob('gs*/bin/gswin*c.exe'), reverse=True))
+    for p in paths:
+        if p.is_file(): return str(p.resolve())
+    raise UserError('Ghostscript est absent. Installez-le avant de lancer cette version de développement.')
+
+def gs_run(args):
+    env = os.environ.copy()
+    for name in list(env):
+        if name.upper().startswith('GS_'): env.pop(name, None)
+    root = os.getenv('PDFMINIMAL_GS_ROOT')
+    if root:
+        root = Path(root)
+        dirs = [root/'Resource'/'Init', root/'Resource', root/'lib', root/'fonts', root/'Resource'/'Font', root/'iccprofiles']
+        env['GS_LIB'] = os.pathsep.join(str(p) for p in dirs if p.is_dir())
+        if sys.platform == 'darwin':
+            env['FONTCONFIG_FILE'] = str(root/'fonts.conf')
+            env['FONTCONFIG_PATH'] = str(root)
+        # Prevent inherited dynamic-loader settings from overriding the bundled libraries.
+        for k in list(env):
+            if k.startswith('DYLD_') or k in ('LD_LIBRARY_PATH','LD_PRELOAD'): env.pop(k, None)
+        if sys.platform == 'win32' and getattr(sys, 'frozen', False):
+            # PyInstaller modifies the Windows DLL search path; reset it for external GS.
+            import ctypes
+            ctypes.windll.kernel32.SetDllDirectoryW(None)
+    opts = {'creationflags': subprocess.CREATE_NO_WINDOW} if sys.platform == 'win32' else {}
+    with tempfile.TemporaryDirectory(prefix='pdfminimal-gs-') as cwd:
+        result = subprocess.run([gs_path(), '-dSAFER','-dBATCH','-dNOPAUSE','-dPDFSTOPONERROR', *args], cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600, **opts)
+    if result.returncode: raise UserError('Ghostscript n’a pas pu traiter ce PDF. L’original est intact.')
+
+def source(value, exts):
+    if not isinstance(value, str): raise UserError('Fichier invalide.')
+    p = Path(value).expanduser().resolve(strict=True)
+    if not p.is_file() or p.suffix.lower() not in exts: raise UserError('Format de fichier non pris en charge.')
+    return p
+
+def reader(p, edit=True):
+    r=PdfReader(str(p))
+    if r.is_encrypted: raise UserError('PDF chiffré : non pris en charge dans cette version.')
+    if not len(r.pages): raise UserError('PDF sans page.')
+    if edit:
+        root=r.trailer['/Root']
+        if root.get('/AcroForm') or root.get('/Perms'):
+            raise UserError('PDF avec formulaire ou signature détectée : traitement refusé par précaution.')
+        for page in r.pages:
+            for ref in page.get('/Annots', []):
+                a=ref.get_object()
+                if a.get('/FT') == '/Sig' or a.get('/Subtype') == '/Widget':
+                    raise UserError('PDF avec signature ou formulaire détecté : traitement refusé.')
+    return r
+
+def profile(name):
+    if name not in PROFILES: raise UserError('Niveau de compression invalide.')
+    return PROFILES[name]
+
+def compress_file(p, out, level):
+    count=len(reader(p).pages)
+    preset, _, _=profile(level)
+    gs_run(['-sDEVICE=pdfwrite',f'-dPDFSETTINGS={preset}',f'-sOutputFile={out}', '-f',str(p)])
+    if not out.is_file() or len(reader(out, edit=False).pages)!=count: raise UserError('Le PDF généré n’a pas passé le contrôle du nombre de pages.')
+
+def output_path(value, inputs):
+    if not isinstance(value,str): raise UserError('Destination invalide.')
+    p=Path(value).expanduser().absolute()
+    if p.suffix.lower() != '.pdf': raise UserError('Choisissez un nom de fichier PDF.')
+    if not p.parent.is_dir(): raise UserError('Dossier de destination introuvable.')
+    for original in inputs:
+        if p.resolve()==original.resolve() or (p.exists() and os.path.samefile(p, original)):
+            raise UserError('Choisissez un autre nom pour préserver le document original.')
+    return p
+
+def atomic_copy(src, dst):
+    fd, tmp=tempfile.mkstemp(prefix='.pdfminimal-',suffix='.tmp',dir=dst.parent)
+    try:
+        with os.fdopen(fd,'wb') as f, src.open('rb') as s: shutil.copyfileobj(s,f)
+        os.replace(tmp,dst)
+    finally:
+        if os.path.exists(tmp): os.unlink(tmp)
+
+def write_writer(w, path):
+    with path.open('wb') as f: w.write(f)
+
+def jpeg_pages(p, out_dir, level):
+    count=len(reader(p, edit=False).pages)
+    _,dpi,quality=profile(level)
+    gs_run(['-sDEVICE=jpeg',f'-r{dpi}',f'-dJPEGQ={quality}',f'-sOutputFile={out_dir / "page-%06d.jpg"}', '-f',str(p)])
+    files=sorted(out_dir.glob('page-*.jpg'))
+    if len(files)!=count: raise UserError('Toutes les pages n’ont pas pu être converties.')
+    return files
+
+def run(q):
+    op=q.get('op')
+    if op=='status':
+        try: gs_run(['--version']); ready=True
+        except UserError: ready=False
+        return {'engine':ready,'heic':heic_supported()}
+    paths=q.get('paths',[])
+    if not isinstance(paths,list) or not paths: raise UserError('Sélectionnez un fichier.')
+    if op=='images_to_pdf':
+        ext={'.jpg','.jpeg','.png','.webp','.tif','.tiff','.bmp'} | (HEIC_EXTENSIONS if heic_supported() else set())
+    else: ext={'.pdf'}
+    inputs=[source(v,ext) for v in paths]
+    if op not in ('merge','images_to_pdf') and len(inputs)!=1: raise UserError('Sélectionnez un seul PDF.')
+    if op=='inspect':
+        r=reader(inputs[0],edit=False)
+        return {'pages':len(r.pages),'bytes':inputs[0].stat().st_size}
+    if op=='thumbnails':
+        p=inputs[0]; count=len(reader(p,edit=False).pages)
+        first=q.get('first'); last=q.get('last')
+        if type(first)!=int or type(last)!=int or not 1<=first<=last<=count or last-first>=12:
+            raise UserError('Intervalle de miniatures invalide.')
+        with tempfile.TemporaryDirectory(prefix='pdfminimal-') as td:
+            folder=Path(td)
+            gs_run(['-sDEVICE=jpeg','-r72','-g240x320','-dFIXEDMEDIA','-dPDFFitPage','-dJPEGQ=75',f'-dFirstPage={first}',f'-dLastPage={last}',f'-sOutputFile={folder / "thumb-%06d.jpg"}','-f',str(p)])
+            files=sorted(folder.glob('thumb-*.jpg'))
+            if len(files)!=last-first+1: raise UserError('Certaines miniatures sont indisponibles.')
+            return {'thumbnails':[{'page':n,'image':base64.b64encode(f.read_bytes()).decode('ascii')} for n,f in zip(range(first,last+1),files)]}
+    if op=='preview':
+        p=inputs[0]; n=q.get('page'); count=len(reader(p,edit=False).pages)
+        if not isinstance(n,int) or not 1<=n<=count: raise UserError('Page invalide.')
+        with tempfile.TemporaryDirectory(prefix='pdfminimal-') as td:
+            out=Path(td)/'preview.jpg'
+            gs_run(['-sDEVICE=jpeg','-r72','-g1000x1400','-dFIXEDMEDIA','-dPDFFitPage','-dJPEGQ=65',f'-dFirstPage={n}',f'-dLastPage={n}',f'-sOutputFile={out}','-f',str(p)])
+            return {'image':base64.b64encode(out.read_bytes()).decode('ascii')}
+    if op=='pdf_to_images':
+        folder=Path(q['destination']).resolve(strict=True)
+        if not folder.is_dir(): raise UserError('Sélectionnez un dossier.')
+        with tempfile.TemporaryDirectory(prefix='pdfminimal-') as td:
+            files=jpeg_pages(inputs[0],Path(td),q.get('level','recommended'))
+            final=Path(tempfile.mkdtemp(prefix=inputs[0].stem[:60]+'-images-',dir=folder))
+            try:
+                for f in files: shutil.copyfile(f, final/f.name)
+            except Exception:
+                shutil.rmtree(final,ignore_errors=True); raise
+            return {'saved':True,'pages':len(files),'name':final.name,'before':inputs[0].stat().st_size,'bytes':sum(f.stat().st_size for f in files)}
+    if op not in ('compress','merge','images_to_pdf','remove_pages'): raise UserError('Opération inconnue.')
+    dst=output_path(q.get('destination'),inputs)
+    with tempfile.TemporaryDirectory(prefix='pdfminimal-') as td:
+        tmp=Path(td); raw=tmp/'original.pdf'; candidate=tmp/'compressed.pdf'; before=sum(p.stat().st_size for p in inputs)
+        if op=='compress':
+            compress_file(inputs[0],candidate,q.get('level','recommended'))
+            if candidate.stat().st_size>=before: return {'saved':False,'before':before,'bytes':before,'message':'Ce niveau ne réduit pas le fichier. L’original est conservé.'}
+            chosen=candidate
+            compression_before=before
+        else:
+            w=PdfWriter()
+            if op=='merge':
+                if len(inputs)<2: raise UserError('Sélectionnez au moins deux PDF.')
+                expected=0
+                for p in inputs:
+                    r=reader(p); expected+=len(r.pages); w.append(r,import_outline=False)
+                write_writer(w,raw)
+            elif op=='remove_pages':
+                r=reader(inputs[0]); n=len(r.pages); remove=q.get('remove',[])
+                if not isinstance(remove,list) or any(type(i)!=int or not 1<=i<=n for i in remove): raise UserError('Sélection de pages invalide.')
+                keep=[i for i in range(n) if i+1 not in set(remove)]
+                if not remove or not keep: raise UserError('Sélectionnez au moins une page à supprimer et conservez au moins une page.')
+                w.append(r,pages=keep,import_outline=False); expected=len(keep); write_writer(w,raw)
+            else:
+                # Image par image : limite la mémoire. L'original n'est pas réécrit.
+                expected=len(inputs)
+                for i,p in enumerate(inputs):
+                    image_path=decode_heic(p,tmp/f'heic-{i}.png') if p.suffix.lower() in HEIC_EXTENSIONS else p
+                    with Image.open(image_path) as im:
+                        im=ImageOps.exif_transpose(im)
+                        if im.mode in ('RGBA','LA') or 'transparency' in im.info:
+                            rgba=im.convert('RGBA'); bg=Image.new('RGB',rgba.size,'white'); bg.paste(rgba,mask=rgba.getchannel('A')); im=bg
+                        else: im=im.convert('RGB')
+                        # Pillow produit un PDF image, avec fond blanc pour la transparence.
+                        page=tmp/f'image-{i}.pdf'; im.save(page,'PDF',resolution=150,quality=95)
+                    w.append(PdfReader(str(page)),import_outline=False)
+                write_writer(w,raw)
+            if len(reader(raw,edit=False).pages)!=expected: raise UserError('Le PDF généré n’a pas passé le contrôle du nombre de pages.')
+            chosen=raw
+            compression_before=raw.stat().st_size
+            if q.get('compress') is True:
+                compress_file(raw,candidate,q.get('level','recommended'))
+                if candidate.stat().st_size<raw.stat().st_size: chosen=candidate
+        pages=len(reader(chosen,edit=False).pages)
+        size=chosen.stat().st_size
+        atomic_copy(chosen,dst)
+        return {'saved':True,'before':before,'bytes':size,'pages':pages,'compressed':chosen==candidate,'compression_before':compression_before,'name':dst.name}
+
+def main():
+    try:
+        q=json.load(sys.stdin)
+        result=run(q)
+        print(json.dumps({'ok':True,**result},ensure_ascii=True))
+    except UserError as e: print(json.dumps({'ok':False,'error':str(e)},ensure_ascii=True))
+    except subprocess.TimeoutExpired: print(json.dumps({'ok':False,'error':'Temps de traitement dépassé. L’original est intact.'}))
+    except Exception as e:
+        # Pas de chemin ni de contenu dans les erreurs. Type utile pour le diagnostic.
+        print(json.dumps({'ok':False,'error':f'Traitement impossible ({type(e).__name__}). Les originaux sont intacts.'},ensure_ascii=True))
+if __name__=='__main__': main()

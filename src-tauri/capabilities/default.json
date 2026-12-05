@@ -1,0 +1,1 @@
+{"identifier":"main-local","description":"Fenêtre locale : dialogues de sélection et événements de dépôt.","windows":["main"],"permissions":["core:default","dialog:allow-open","dialog:allow-save"]}

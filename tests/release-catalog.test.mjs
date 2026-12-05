@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {downloadsMarkdown,replaceDownloads} from '../src/release-catalog.js';
+import {installerName} from '../src/updates.js';
+const r=(tag_name,target,other={})=>({tag_name,draft:false,prerelease:false,assets:[{name:installerName(tag_name,target),state:'uploaded'}],...other});
+test('download catalog shows actual assets newest first',()=>{
+ const s=downloadsMarkdown([r('v0.9.0','Windows-x64'),r('v0.10.0','macOS-arm64'),r('v8.0.0','macOS-x86_64',{draft:true}),r('v9.0.0','Windows-x64',{prerelease:true})]);
+ assert.match(s,/macOS Apple Silicon \| v0\.10\.0/);
+ assert.match(s,/Windows x64 \| v0\.9\.0/);
+ assert.ok(s.indexOf('/tag/v0.10.0')<s.indexOf('/tag/v0.9.0'));
+ assert.ok(!s.includes('v8.0.0')&&!s.includes('v9.0.0'));
+ assert.ok(!s.includes('PDF-Minimal-0.10.0-Windows-x64.exe'));
+});
+test('empty releases and markers',()=>{
+ assert.match(downloadsMarkdown([]),/No stable installers/);
+ const readme='intro\n<!-- DOWNLOADS:BEGIN -->\nold\n<!-- DOWNLOADS:END -->\nend';
+ const next=replaceDownloads(readme,[]);
+ assert.ok(next.startsWith('intro\n')&&next.endsWith('\nend'));
+ assert.equal(replaceDownloads(next,[]),next);
+ assert.throws(()=>replaceDownloads('missing',[]));
+});
