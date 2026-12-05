@@ -1,4 +1,36 @@
-# PDF Minimal 1.0.0 — historical, superseded candidate source map
+# PDF Minimal 1.0.0 — retained security-rebuild candidate source map
+
+**Status: unpublished draft; not yet approved for public redistribution.** The current canonical assets replace the older Pillow 12.3.0 binaries. Never publish the assets named `superseded-*`. Both current installers use CPython 3.15.2, Pillow 13.0.0 and Ghostscript 10.08.0.
+
+## Current exact candidate provenance (2026-12-05)
+
+| Platform | Exact application/build source revision | Successful build |
+| --- | --- | --- |
+| macOS ARM64 | [090f08378b63c1d686628c899b7b5c24adc960bc](https://github.com/gravouilj/pdf-minimal/tree/090f08378b63c1d686628c899b7b5c24adc960bc) | [47543532006](https://github.com/gravouilj/pdf-minimal/actions/runs/47543532006) |
+| Windows x64 | [c9af140e7020481c9241e70de930d157041b207c](https://github.com/gravouilj/pdf-minimal/tree/c9af140e7020481c9241e70de930d157041b207c) | [47542326087](https://github.com/gravouilj/pdf-minimal/actions/runs/47542326087) |
+
+The independent validation verified the build ancestry and that the difference between these commits is confined to the source collector and packaging/validation workflows. The actual application and dependency inputs are identical.
+
+| Retained canonical asset | Bytes | SHA-256 |
+| --- | ---: | --- |
+| PDF-Minimal-1.0.0-macOS-arm64.dmg | 46011592 | `de2d5e87bbe38c25e579d457e140d3c42ef489373069d68e3e8bad9a7d4645ac` |
+| PDF-Minimal-1.0.0-Windows-x64.exe | 39902026 | `5000e037098e26c0b34a53aef426a07cc87a8cec8d7adc0e70dc31dbf9baf054` |
+| PDF-Minimal-1.0.0-macOS-arm64-sources.zip | 235173243 | `5640d64c16e4d480ddf19363bd08129253b3b6a0d4ae86022a5f15c1f4556766` |
+| PDF-Minimal-1.0.0-Windows-x64-sources.zip | 136687711 | `8bfc86669da2d70beb791484b7a52566797071c5a78f7fb1b0853ee3e9cbad26` |
+
+The source archives contain the actual platform build revisions. Both builds and the GitHub asset metadata agree on these digests. The macOS collector verified 30 recipe source/resource inputs, with zero failed or manually unresolved entries. Python source distributions were found for every recorded Python package (8 Mac, 9 Windows). The Cargo/npm separate-file notice gaps are unchanged from the previous builds and the supplemental notices are already present in both application-source trees; see [third-party notices](third-party-notices/README.md).
+
+Independent [validation 47544283207](https://github.com/gravouilj/pdf-minimal/actions/runs/47544283207) passed the exact Windows installer installation, GUI startup and relocated worker tests, and exact macOS DMG mounting, signature integrity, resource hashes, installed worker tests and application startup process check. The source job initially stopped on the Windows archive text byte comparison. The source job of [validation 47545626211](https://github.com/gravouilj/pdf-minimal/actions/runs/47545626211) passed on both archives, checking exact installer/source hashes, Git source revisions, five named application/dependency text files (Windows differences were CRLF only), exact Pillow wheel hashes and wheel SBOM records. No binaries or archives were changed to correct the verifier. These are hosted-runner tests, not human testing on independent physical end-user machines.
+
+Exact Pillow wheels: macOS ARM64 `04a63720f79e22fd54d897c233a68314c50ca0603360f54ce2bd5db8f0f43782`; Windows AMD64 `d4737f50d23ddd11d6685faacbb9252887dde0bc7997127757247983d74399d6` (SHA-256).
+
+## Remaining release gate
+
+Review actual native dependency notices, corresponding-source availability, LGPL replacement/relinking where applicable, and platform runtime redistribution terms. Structural source checks are not legal clearance. Verify the intended end-user installation scope and disclose lack of commercial signing/notarization. Before publication remove all superseded/staged assets and both draft-only review JSON files; preserve evidence privately. Publish only the canonical reviewed assets and matching checksum files after the final approval; synchronize the public download catalogue afterwards. No release publication is authorized by this document.
+
+---
+
+## Historical superseded Pillow 12.3.0 candidate evidence (do not distribute)
 
 > **Do not distribute the recorded Pillow 12.3.0 candidates.** This is historical evidence only. The next candidate requires Pillow 13.0.0 and CPython 3.15.2. Replace the exact hashes, commits and source references after new builds; do not reuse old installer or archive hashes.
 
