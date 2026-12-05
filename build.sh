@@ -3,16 +3,17 @@ set -euo pipefail
 cd "$(dirname "$0")"
 [[ "$(uname -s)" == Darwin ]] || { echo 'On Windows, use build-windows.ps1.'; exit 1; }
 export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
-for cmd in node npm cargo rustc python3 brew gs; do
+PYTHON3="${PDFMINIMAL_PYTHON:-python3}"
+for cmd in node npm cargo rustc "$PYTHON3" brew gs; do
   command -v "$cmd" >/dev/null || { echo "Missing build tool : $cmd. See README.md."; exit 1; }
 done
-python3 - "$(cargo --version)" <<'PY'
+"$PYTHON3" - "$(cargo --version)" <<'PY'
 import re,sys
 m=re.search(r'cargo (\d+)\.(\d+)',sys.argv[1]); assert m and tuple(map(int,m.groups())) >= (1,94), 'Update Cargo: rustup update stable'
 PY
-python3 -c 'import sys; assert sys.version_info[:3] == (3,15,2), "Use the reviewed CPython 3.15.2 build"'
+"$PYTHON3" -c 'import sys; assert sys.version_info[:3] == (3,15,2), "Use the reviewed CPython 3.15.2 build"'
 echo '[1/6] Installing local build tools…'
-python3 -m venv --clear .venv-build
+"$PYTHON3" -m venv --clear .venv-build
 mkdir -p release-local/audit
 .venv-build/bin/python -m pip install --only-binary=:all: --report release-local/audit/pip-install-report.json -r engine/requirements.txt -r engine/build-requirements.txt
 [[ -f package-lock.json && -f src-tauri/Cargo.lock ]] || { echo 'Dependency lockfiles missing.'; exit 1; }

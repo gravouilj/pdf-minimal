@@ -1,0 +1,86 @@
+# Build and retain only in the existing unpublished draft.
+name: macOS arm64 candidate
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/macos-candidate.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    if: github.repository == 'gravouilj/pdf-minimal' && github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 75
+    env:
+      CI: 'true'
+      PYTHONUTF8: '1'
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.15.2'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Verify native runner and approved Ghostscript
+        run: |
+          test "$(uname -m)" = arm64
+          rustup update stable
+          rustup default stable
+          command -v gs >/dev/null || brew install ghostscript
+          test "$(gs --version)" = 10.08.0
+          printf 'PDFMINIMAL_PYTHON=%s\n' "$(command -v python3)" >> "$GITHUB_ENV"
+      - name: Build and test DMG
+        run: |
+          bash build.sh
+          test -z "$(git status --porcelain)"
+      - name: Verify mounted DMG and actual bundled resources
+        run: |
+          set -euo pipefail
+          stem=PDF-Minimal-1.0.0-macOS-arm64
+          mount="$RUNNER_TEMP/pdfminimal-mounted"
+          mkdir "$mount"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "release-local/$stem.dmg"
+          trap 'hdiutil detach "$mount"' EXIT
+          app="$RUNNER_TEMP/PDF Minimal.app"
+          ditto "$mount/PDF Minimal.app" "$app"
+          codesign --verify --deep --strict "$app"
+          .venv-build/bin/python scripts/test_runtime.py "$app/Contents/Resources/runtime"
+          .venv-build/bin/python - "$app/Contents/Resources/runtime" "release-local/audit/$stem/inventory.json" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          runtime,inventory=map(Path,sys.argv[1:])
+          for row in json.loads(inventory.read_text())['runtime_files']:
+              f=runtime/row['path']
+              with f.open('rb') as stream:
+                  assert hashlib.file_digest(stream,'sha256').hexdigest()==row['sha256'],row['path']
+          print('Mounted DMG runtime hashes match original build')
+          PY
+      - name: Prepare candidate-bound corresponding-source evidence
+        run: |
+          set -euo pipefail
+          stem=PDF-Minimal-1.0.0-macOS-arm64
+          node scripts/prepare-release.mjs "release-local/$stem.dmg"
+          .venv-build/bin/python scripts/inspect-worker.py "src-tauri/target/release/bundle/macos/PDF Minimal.app/Contents/Resources/runtime/pdf-worker" "release-local/prepared/$stem/inventory.json"
+          node scripts/collect-sources.mjs "release-local/prepared/$stem/source-review.json" --download
+          .venv-build/bin/python scripts/assemble-homebrew-sources.py "$stem"
+          .venv-build/bin/python scripts/assemble-draft-assets.py "$stem"
+      - name: Archive audit metadata only
+        uses: actions/upload-artifact@v7
+        with:
+          name: PDF-Minimal-macOS-arm64-review
+          path: |
+            release-local/audit/PDF-Minimal-*-macOS-arm64/inventory.json
+            release-local/prepared/PDF-Minimal-*-macOS-arm64/worker-source-review.json
+            release-local/PDF-Minimal-*-macOS-arm64.dmg.sha256
+          if-no-files-found: error
+          retention-days: 7
+      - name: Stage verified installer and matching sources in unpublished draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .venv-build/bin/python scripts/stage-draft-candidate.py PDF-Minimal-1.0.0-macOS-arm64

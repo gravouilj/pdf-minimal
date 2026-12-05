@@ -1,5 +1,9 @@
 name: Validate retained 1.0.0 release
 on:
+  workflow_run:
+    workflows: ['Windows x64 candidate', 'macOS arm64 candidate']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       build_run_id:
@@ -10,7 +14,40 @@ permissions:
   contents: read
   actions: read
 jobs:
+  ready:
+    if: github.repository == 'gravouilj/pdf-minimal' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ready: ${{ steps.runs.outputs.ready }}
+      windows: ${{ steps.runs.outputs.windows }}
+      macos: ${{ steps.runs.outputs.macos }}
+    steps:
+      - name: Require both successful builds of the same official main revision
+        id: runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BUILD_SHA: ${{ github.event.workflow_run.head_sha }}
+          MANUAL_WINDOWS_RUN: ${{ inputs.build_run_id }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$MANUAL_WINDOWS_RUN" ]]; then
+            [[ "$MANUAL_WINDOWS_RUN" =~ ^[0-9]+$ ]]
+            BUILD_SHA=$(gh run view "$MANUAL_WINDOWS_RUN" --json headSha --jq .headSha)
+          fi
+          [[ "$BUILD_SHA" =~ ^[a-f0-9]{40}$ ]]
+          win=$(gh run list --workflow windows-candidate.yml --commit "$BUILD_SHA" --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          mac=$(gh run list --workflow macos-candidate.yml --commit "$BUILD_SHA" --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -z "$win" || -z "$mac" ]]; then
+            echo 'Both candidate builds must succeed; the other completion will trigger validation.'
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          printf 'ready=true\nwindows=%s\nmacos=%s\n' "$win" "$mac" >> "$GITHUB_OUTPUT"
   sources:
+    needs: ready
+    if: needs.ready.outputs.ready == 'true'
     # GitHub hides drafts from read-only tokens. No mutation commands are used.
     permissions:
       contents: write
@@ -29,10 +66,12 @@ jobs:
           test "$(gh release view v1.0.0 --json isDraft --jq .isDraft)" = true
           gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name=="v1.0.0" and .draft)' > "$RUNNER_TEMP/draft.json"
           test -s "$RUNNER_TEMP/draft.json"
-          gh release download v1.0.0 --pattern '*.zip' --pattern '*.dmg' --pattern '*.exe' --dir "$RUNNER_TEMP/retained"
+          gh release download v1.0.0 --pattern 'PDF-Minimal-1.0.0-macOS-arm64.dmg' --pattern 'PDF-Minimal-1.0.0-Windows-x64.exe' --pattern 'PDF-Minimal-1.0.0-macOS-arm64-sources.zip' --pattern 'PDF-Minimal-1.0.0-Windows-x64-sources.zip' --dir "$RUNNER_TEMP/retained"
       - name: Verify source indexes and exact Pillow wheel SBOMs
         run: python3 scripts/inspect-retained-release.py "$RUNNER_TEMP/retained" "$RUNNER_TEMP/draft.json"
   windows:
+    needs: ready
+    if: needs.ready.outputs.ready == 'true'
     permissions:
       contents: write
       actions: read
@@ -48,7 +87,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          BUILD_RUN_ID: ${{ needs.ready.outputs.windows }}
         run: |
           $ErrorActionPreference = 'Stop'
           if ($env:BUILD_RUN_ID -notmatch '^[0-9]+$') { throw 'Invalid original build run ID' }
@@ -128,3 +167,89 @@ jobs:
         run: |
           python scripts/test_runtime.py (Join-Path $env:PDFMINIMAL_TEST_INSTALL 'runtime')
           if ($LASTEXITCODE -ne 0) { throw 'Installed engine smoke tests failed' }
+
+  macos:
+    needs: ready
+    if: needs.ready.outputs.ready == 'true'
+    permissions:
+      contents: write
+      actions: read
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Download exact retained DMG and original build evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ needs.ready.outputs.macos }}
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_RUN_ID" =~ ^[0-9]+$ ]]
+          gh run view "$BUILD_RUN_ID" --json conclusion,headSha,workflowName > "$RUNNER_TEMP/mac-run.json"
+          test "$(gh release view v1.0.0 --json isDraft --jq .isDraft)" = true
+          gh api "repos/$GITHUB_REPOSITORY/releases/470420059" > "$RUNNER_TEMP/mac-draft.json"
+          gh release download v1.0.0 --pattern 'PDF-Minimal-1.0.0-macOS-arm64.dmg' --dir "$RUNNER_TEMP/mac-retained"
+          gh run download "$BUILD_RUN_ID" --name PDF-Minimal-macOS-arm64-review --dir "$RUNNER_TEMP/mac-evidence"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.15.2'
+      - name: Verify DMG and install on independent native runner
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          t=Path(os.environ['RUNNER_TEMP'])
+          run=json.loads((t/'mac-run.json').read_text())
+          release=json.loads((t/'mac-draft.json').read_text())
+          assert run['conclusion']=='success' and run['workflowName']=='macOS arm64 candidate'
+          assert release['draft'] is True and release['tag_name']=='v1.0.0'
+          name='PDF-Minimal-1.0.0-macOS-arm64.dmg'
+          f=t/'mac-retained'/name
+          with f.open('rb') as stream:
+              sha=hashlib.file_digest(stream,'sha256').hexdigest()
+          assets=[a for a in release['assets'] if a['name']==name]
+          inventories=list((t/'mac-evidence').rglob('inventory.json'))
+          assert len(assets)==1 and len(inventories)==1
+          a=assets[0]; i=json.loads(inventories[0].read_text())
+          assert a['state']=='uploaded' and a['size']==f.stat().st_size and a['digest']=='sha256:'+sha
+          assert i['git_clean'] is True and i['git_commit']==run['headSha'] and i['candidate']['sha256']==sha
+          assert i['manifest']['python'].split()[0]=='3.15.2' and any(x.lower()=='pillow==13.0.0' for x in i['manifest']['python_packages'])
+          print('Exact retained DMG and original inventory verified.')
+          PY
+          mount="$RUNNER_TEMP/mac-mounted"
+          mkdir "$mount"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$RUNNER_TEMP/mac-retained/PDF-Minimal-1.0.0-macOS-arm64.dmg"
+          trap 'hdiutil detach "$mount"' EXIT
+          ditto "$mount/PDF Minimal.app" "$RUNNER_TEMP/PDF Minimal.app"
+          codesign --verify --deep --strict "$RUNNER_TEMP/PDF Minimal.app"
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          t=Path(os.environ['RUNNER_TEMP'])
+          i=json.loads(next((t/'mac-evidence').rglob('inventory.json')).read_text())
+          runtime=t/'PDF Minimal.app/Contents/Resources/runtime'
+          for row in i['runtime_files']:
+              f=runtime/row['path']
+              with f.open('rb') as stream:
+                  assert hashlib.file_digest(stream,'sha256').hexdigest()==row['sha256'],row['path']
+          print('Installed DMG runtime matches original inventory.')
+          PY
+      - name: Smoke-test installed engine
+        run: |
+          python3 -m pip install --only-binary=:all: -r engine/requirements.txt
+          python3 scripts/test_runtime.py "$RUNNER_TEMP/PDF Minimal.app/Contents/Resources/runtime"
+      - name: Launch installed macOS GUI
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/PDF Minimal.app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")
+          "$app/Contents/MacOS/$executable" &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          sleep 10
+          kill -0 "$pid"
+          echo 'Installed app process survived startup; not a human UI test.'
