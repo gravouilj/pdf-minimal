@@ -74,7 +74,7 @@ async function fetchSource(sourceUrl,item,dest){
     if(!location)throw Error('Missing redirect target');
     url=new URL(location,url).href;continue;
    }
-   if(!/^2\\d\\d$/.test(status))throw Error('Source download failed (HTTP '+status+')');
+   if(!/^2[0-9][0-9]$/.test(status))throw Error('Source download failed (HTTP '+status+')');
    const stat=fs.lstatSync(temp);
    if(!stat.isFile()||stat.size>maxBytes)throw Error('Source exceeds 1 GiB limit or is not a regular file');
    if(await hashFile(temp)!==item.sha256)throw Error('SHA-256 mismatch');
