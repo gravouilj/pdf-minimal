@@ -28,6 +28,18 @@ with tempfile.TemporaryDirectory() as td:
         out=d/f'{lev}.pdf'; r=ok('compress',[p],destination=str(out),level=lev)
         if r['saved']: assert len(PdfReader(out).pages)==1 and out.stat().st_size<p.stat().st_size
         print(f'OK — compression {lev}: {r["bytes"]} bytes (original {r["before"]})')
+    target=d/'target.pdf'
+    target_result=ok('compress',[p],destination=str(target),target_bytes=1000000)
+    assert target_result['saved'] and target_result['target_status']=='met'
+    assert target.stat().st_size<=1000000 and len(PdfReader(target).pages)==1
+    tiny=d/'target-tiny.pdf'
+    tiny_result=ok('compress',[p],destination=str(tiny),target_bytes=1)
+    assert tiny_result['target_status']=='missed'
+    assert not tiny_result['saved'] or tiny.stat().st_size<p.stat().st_size
+    already=d/'target-already.pdf'
+    assert ok('compress',[blank],destination=str(already),target_bytes=1000000)['target_status']=='already'
+    assert not already.exists()
+    print('OK — target size, original-input presets, unreachable and already small targets')
     # Actual native engine batch, including same-name inputs and a corrupt PDF.
     another=d/'another';another.mkdir();same=another/p.name;same.write_bytes(p.read_bytes())
     broken=d/'broken.pdf';broken.write_bytes(b'Not a PDF')
@@ -40,6 +52,9 @@ with tempfile.TemporaryDirectory() as td:
     assert all((d/batch['name']/name).is_file() for name in outputs)
     assert all(hashfile(x)==h for x,h in batch_sources.items())
     print('OK — batch compression, same-name outputs, partial failure, originals preserved')
+    target_batch=ok('compress_batch',[p,blank],destination=str(d),target_bytes=1000000)
+    assert [row['target_status'] for row in target_batch['results']]==['met','already']
+    assert target_batch['saved_count']==1 and target_batch['unchanged_count']==1
     merged=d/'merge.pdf'; r=ok('merge',[blank,p],destination=str(merged),compress=False); assert r['pages']==3; print('OK — merge and page order')
     cut=d/'cut.pdf'; r=ok('remove_pages',[merged],destination=str(cut),remove=[1,3],compress=True,level='recommended'); assert r['pages']==1;print('OK — page removal and optional compression')
     converted=d/'images.pdf'; r=ok('images_to_pdf',[png,jpg],destination=str(converted),compress=True,level='recommended'); assert r['pages']==2;print('OK — images to PDF with compression')

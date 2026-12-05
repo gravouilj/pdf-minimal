@@ -49,4 +49,43 @@ class BatchTests(unittest.TestCase):
                 engine.compress_batch({'paths':['missing.pdf'],'destination':td,'level':'unknown'})
             self.assertEqual(list(Path(td).iterdir()),[])
 
+class TargetTests(unittest.TestCase):
+    def test_first_success_and_original_input(self):
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/'source.pdf';p.write_bytes(b'x'*100)
+            out=Path(td)/'result.pdf'
+            calls=[]
+            def fake_compress(src,dst,level):
+                self.assertEqual(src,p)
+                calls.append(level)
+                dst.write_bytes(b'x'*{'light':90,'recommended':50,'maximum':20}[level])
+            with patch.object(engine,'compress_file',side_effect=fake_compress):
+                status,size,_=engine.compress_to_target(p,out,60,100)
+            self.assertEqual((status,size),('met',50))
+            self.assertEqual(calls,['light','recommended'])
+            self.assertEqual(out.stat().st_size,50)
+            self.assertEqual(p.stat().st_size,100)
+
+    def test_nonmonotonic_and_missed(self):
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/'source.pdf';p.write_bytes(b'x'*100)
+            out=Path(td)/'result.pdf'
+            def fake_compress(src,dst,level):
+                dst.write_bytes(b'x'*{'light':80,'recommended':40,'maximum':60}[level])
+            with patch.object(engine,'compress_file',side_effect=fake_compress):
+                status,size,_=engine.compress_to_target(p,out,10,100)
+            self.assertEqual((status,size),('missed',40))
+            self.assertEqual(out.stat().st_size,40)
+
+    def test_already_small_and_invalid_target(self):
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/'source.pdf';p.write_bytes(b'x'*100)
+            out=Path(td)/'result.pdf'
+            with patch.object(engine,'reader'),patch.object(engine,'compress_file') as compress:
+                self.assertEqual(engine.compress_to_target(p,out,100,100)[:2],('already',100))
+                compress.assert_not_called()
+            self.assertFalse(out.exists())
+        for value in (None,True,0,-1,1.2,'2',10**12+1):
+            with self.assertRaises(engine.UserError): engine.target_size({'target_bytes':value})
+
 if __name__=='__main__': unittest.main()
