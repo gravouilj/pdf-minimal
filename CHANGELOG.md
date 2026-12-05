@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0 — Unreleased publication candidate
+- Freeze the four PDF tools, eleven language variants and voluntary support model after macOS preview validation and Windows CI build/engine tests.
+- Use the on-demand Microsoft WebView2 bootstrapper instead of bundling the full offline installer on Windows. Internet access may be required at setup only; PDF operations remain local.
+- Final binary distribution, signing, corresponding-source and clean-machine checks remain pending.
+
+
 ## 0.7.2 — Unreleased candidate (local macOS testing completed; distribution review pending)
 - Open page previews in a large dialog, show the available thumbnail immediately and replace it with a higher-resolution image when ready.
 - Show accepted image formats dynamically and retain the original image orientation.

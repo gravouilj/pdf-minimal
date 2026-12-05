@@ -10,7 +10,7 @@ Build manifests, receipts, hashes and collected notices are evidence for review,
 
 ## Installation and trust
 
-Preview macOS builds are ad-hoc signed and not notarized; Windows builds are not commercially signed. Platform security may block them. Use the platform's documented individual approval process only after verifying the source and integrity of a trusted download. Never disable Gatekeeper or SmartScreen globally. Managed devices may prohibit installation. Verify WebView2 redistribution and servicing requirements for Windows.
+Preview macOS builds are ad-hoc signed and not notarized; Windows builds are not commercially signed. Platform security may block them. Use the platform's documented individual approval process only after verifying the source and integrity of a trusted download. Never disable Gatekeeper or SmartScreen globally. Managed devices may prohibit installation. The Windows 1.0.0 candidate uses Tauri's downloadBootstrapper mode: it obtains Microsoft WebView2 from Microsoft if missing, rather than bundling its full offline installer. Setup may require internet access; document this separately from offline PDF processing. Review the applicable Microsoft terms and test the missing-runtime case.
 
 ## Release requirements
 

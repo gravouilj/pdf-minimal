@@ -1,23 +1,23 @@
 # Release process
 
 ## 1. Prepare the locally built candidate
-Fetch main and keep the original installer plus its matching inventory. The examples below use 0.7.2; substitute the actual version and target for other builds. From the repository root:
+Fetch main and keep the original installer plus its matching inventory. The examples below use 1.0.0; substitute the actual version and target for other builds. From the repository root:
 ```bash
 git fetch origin
 git switch main
 git pull --ff-only
 npm test
-node scripts/prepare-release.mjs release-local/PDF-Minimal-0.7.2-macOS-arm64.dmg
+node scripts/prepare-release.mjs release-local/PDF-Minimal-1.0.0-macOS-arm64.dmg
 ```
-The script verifies the installer against its build inventory, confirms the exact clean build commit is an ancestor of origin/main, checks architecture, versions and notice hashes, then creates a local review folder. The project-source archive is generated from the actual build commit, not the current main checkout. Do not rebuild just to package a source archive. A new build needs its own inventory. The Windows candidate uses the same process once tested. A source-only publication is separate from binary distribution. The manually dispatched Windows workflow defaults to build and smoke tests without uploading an installer. A successful CI run is not a clean-machine installation test. Enable installer upload only after distribution review and arranging matching sources and notices.
+The script verifies the installer against its build inventory, confirms the exact clean build commit is an ancestor of origin/main, checks architecture, versions and notice hashes, then creates a local review folder. The project-source archive is generated from the actual build commit, not the current main checkout. Do not rebuild just to package a source archive. A new build needs its own inventory. The Windows candidate uses the same process once tested. A source-only publication is separate from binary distribution. The manually dispatched Windows workflow defaults to build and smoke tests without uploading an installer. The workflow silently installs into a fresh temporary directory on the Windows runner, checks installed runtime hashes, repeats engine tests and exports audit metadata (without the installer by default). This is not a substitute for interactive installation on a clean end-user PC or testing missing WebView2. Enable installer upload only after distribution review and arranging matching sources and notices.
 
 ## 2. Source and license review — mandatory before distribution
-The folder is not a full corresponding-source archive. Review source-review.json and saved build evidence in release-local/audit. Homebrew recipe URLs are hints, not verified matching sources. Obtain exact source archives, checksums, patches, resources, build scripts and complete notices for all components whose redistribution requires them, including Ghostscript and relevant native/Python dependencies. The inventory cannot establish the complete contents of the frozen worker; inspect its build logs and dependencies separately. Verify conditions for LGPL components, codecs, fonts and WebView2 when applicable. Do not upload raw receipts. See RELEASE-AUDIT.md and https://www.gnu.org/licenses/agpl-3.0.html.
+The folder is not a full corresponding-source archive. Review source-review.json and saved build evidence in release-local/audit. The build records pip's install report locally and includes only public PyPI artifact URLs and hashes in the build manifest; this helps identify exact wheels but is not a complete corresponding-source list. Never upload the raw pip install report. Homebrew recipe URLs are hints, not verified matching sources. Obtain exact source archives, checksums, patches, resources, build scripts and complete notices for all components whose redistribution requires them, including Ghostscript and relevant native/Python dependencies. The inventory cannot establish the complete contents of the frozen worker; inspect its build logs and dependencies separately. Verify conditions for LGPL components, codecs, fonts and WebView2 when applicable. Do not upload raw receipts. See RELEASE-AUDIT.md and https://www.gnu.org/licenses/agpl-3.0.html.
 
 ### Collect recorded Homebrew sources (macOS)
 After preparing a candidate, run:
 ```sh
-node scripts/collect-sources.mjs release-local/prepared/PDF-Minimal-0.7.2-macOS-arm64/source-review.json
+node scripts/collect-sources.mjs release-local/prepared/PDF-Minimal-1.0.0-macOS-arm64/source-review.json
 ```
 Append `--download` to retrieve literal HTTPS URL/SHA-256 pairs from saved formula snapshots. Each file must match its recorded hash. No Ruby code is executed; no packages are installed or uploaded. Previously verified files and matching Homebrew cached downloads are reused. Literal HTTPS mirrors and the fixed full-index patch query are supported; HTTP mirrors are never used. Non-release livecheck/head URLs are ignored. Other expressions and conditional build details require manual review. Results remain in the ignored local preparation directory. The report is incomplete by design: confirm the snapshots match the build and collect missing patches, resources, worker-native/Python sources and notices before distributing.
 
@@ -26,7 +26,7 @@ From the repository root, using the original build environment:
 ```sh
 .venv-build/bin/python scripts/inspect-worker.py \
   "src-tauri/target/release/bundle/macos/PDF Minimal.app/Contents/Resources/runtime/pdf-worker" \
-  release-local/prepared/PDF-Minimal-0.7.2-macOS-arm64/inventory.json
+  release-local/prepared/PDF-Minimal-1.0.0-macOS-arm64/inventory.json
 ```
 The local inspection refuses a worker whose hash or size differs from the candidate inventory. It records archived native entries, hashes and embedded notices without executing the worker. Package license metadata and codec versions queried from the local build environment are supplementary evidence, not proof of frozen binary provenance. Review the generated worker-source-review.json locally. Never publish unreviewed reports or local build receipts.
 

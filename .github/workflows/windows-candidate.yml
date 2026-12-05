@@ -13,7 +13,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-2025
-    timeout-minutes: 45
+    timeout-minutes: 50
     env:
       PYTHONUTF8: '1'
       CI: 'true'
@@ -66,9 +66,47 @@ jobs:
       - name: Build and test candidate
         shell: pwsh
         run: .\build-windows.ps1
+      - name: Install candidate and verify installed runtime
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $stem = "PDF-Minimal-$version-Windows-x64"
+          $installer = (Resolve-Path "release-local\$stem.exe").Path
+          $inventory = (Resolve-Path "release-local\audit\$stem\inventory.json").Path
+          $install = Join-Path $env:RUNNER_TEMP 'pdfminimal-install-test'
+          if (Test-Path -LiteralPath $install) { throw 'Unexpected previous installation' }
+          $p = Start-Process -FilePath $installer -ArgumentList "/S /D=$install" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "PDF Minimal installation failed ($($p.ExitCode))" }
+          $runtime = Join-Path $install 'runtime'
+          $worker = Join-Path $runtime 'pdf-worker.exe'
+          if (-not (Test-Path -LiteralPath $worker -PathType Leaf)) { throw 'Installed worker not found' }
+          $report = Get-Content -LiteralPath $inventory -Raw | ConvertFrom-Json
+          foreach ($item in $report.runtime_files) {
+            $file = Join-Path $runtime $item.path
+            if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Installed resource missing: $($item.path)" }
+            if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -ne $item.sha256) { throw "Installed resource mismatch: $($item.path)" }
+          }
+          Write-Host 'Installed runtime hashes match staged resources'
+          & .venv-build\Scripts\python.exe scripts\test_runtime.py "$runtime"
+          if ($LASTEXITCODE -ne 0) { throw 'Installed engine smoke tests failed' }
+          & .venv-build\Scripts\python.exe scripts\inspect-worker.py "$worker" "$inventory"
+          if ($LASTEXITCODE -ne 0) { throw 'Installed worker inspection failed' }
       - name: JavaScript regression tests
         shell: pwsh
         run: npm.cmd test
+      - name: Archive audit metadata only
+        uses: actions/upload-artifact@v7
+        with:
+          name: PDF-Minimal-Windows-x64-review
+          path: |
+            release-local/audit/PDF-Minimal-*-Windows-x64/inventory.json
+            release-local/audit/PDF-Minimal-*-Windows-x64/worker-source-review.json
+            release-local/audit/PDF-Minimal-*-Windows-x64/notices/
+            release-local/PDF-Minimal-*-Windows-x64.exe.sha256
+          if-no-files-found: error
+          retention-days: 7
       - name: Archive reviewed candidate (no release publication)
         if: ${{ inputs.upload_candidate }}
         uses: actions/upload-artifact@v7

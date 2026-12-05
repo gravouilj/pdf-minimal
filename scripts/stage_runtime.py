@@ -8,7 +8,9 @@ import re
 import shutil
 import subprocess as sp
 import sys
+import sysconfig
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = ROOT / 'src-tauri' / 'runtime'
@@ -110,6 +112,13 @@ def stage_mac():
         for f in p.iterdir():
             if f.is_file() and f.name.upper().startswith(('LICENSE','LICENCE','COPYING','COPYRIGHT','NOTICE')):
                 copy(f,NOTICES/'homebrew'/label/f.name)
+        # Some formulae (e.g. Leptonica) install notices below share/doc.
+        for folder in (p/'share'/'doc', p/'share'/'licenses'):
+            if folder.is_dir():
+                for f in folder.rglob('*'):
+                    if (f.is_file() and f.stat().st_size <= 2*1024*1024
+                            and re.search(r'(?:^|[-_])(licen[cs]e|copying|copyright|notice)', f.name, re.I)):
+                        copy(f,NOTICES/'homebrew'/label/f.relative_to(p))
         # Receipts and installed formula snapshots may contain local build metadata.
         # Keep them in local audit evidence, not in the distributed application.
         if (p/'INSTALL_RECEIPT.json').is_file(): copy(p/'INSTALL_RECEIPT.json', EVIDENCE/label/'INSTALL_RECEIPT.json')
@@ -137,6 +146,32 @@ def stage_windows():
         if f.is_file() and f.name.upper().startswith(('LICENSE','LICENCE','COPYING','COPYRIGHT','NOTICE','README')): copy(f,NOTICES/'ghostscript'/f.name)
     return BIN/'gswin64c.exe'
 
+def pip_artifact_evidence():
+    # Raw pip reports may contain machine paths or private index URLs.
+    # Only public PyPI artifacts and SHA-256 digests enter the distributed manifest.
+    report_path = ROOT/'release-local'/'audit'/'pip-install-report.json'
+    if not report_path.is_file():
+        return []
+    report = json.loads(report_path.read_text(encoding='utf-8'))
+    result = []
+    for item in report.get('install', []):
+        metadata = item.get('metadata', {})
+        download = item.get('download_info', {})
+        url = download.get('url', '')
+        parsed = urlsplit(url)
+        digest = download.get('archive_info', {}).get('hashes', {}).get('sha256', '')
+        name, version = metadata.get('name', ''), metadata.get('version', '')
+        if not (re.fullmatch(r'[A-Za-z0-9._-]+', name) and re.fullmatch(r'[A-Za-z0-9._+!-]+', version)):
+            continue
+        if not (parsed.scheme == 'https' and parsed.netloc == 'files.pythonhosted.org'
+                and parsed.path.startswith('/packages/') and not parsed.query and not parsed.fragment
+                and re.fullmatch(r'[a-f0-9]{64}', digest)):
+            continue
+        if md.version(name) != version:
+            raise RuntimeError('Installed package differs from pip report: '+name)
+        result.append({'name': name, 'version': version, 'url': url, 'sha256': digest})
+    return sorted(result, key=lambda x:x['name'].lower())
+
 def main():
     if sys.platform not in ('darwin','win32'): raise SystemExit('Runtime packaging supports macOS and Windows only.')
     if RUNTIME.exists(): shutil.rmtree(RUNTIME)
@@ -154,6 +189,14 @@ def main():
     forbidden = ('pillow_heif', 'pillow-heif', 'libx265', 'libde265', 'libheif')
     if any(any(token in name.lower() for token in forbidden) for name in archive.toc):
         raise RuntimeError('Unexpected bundled HEIF/HEVC component in worker')
+    # CPython itself is not a pip distribution; capture the installed runtime license separately.
+    python_licenses = [Path(sys.base_prefix)/'LICENSE.txt', Path(sys.base_prefix)/'LICENSE',
+                       Path(sysconfig.get_path('stdlib'))/'LICENSE.txt',
+                       Path(sysconfig.get_path('stdlib'))/'LICENSE']
+    python_license = next((p for p in python_licenses if p.is_file() and p.stat().st_size > 0),None)
+    if python_license is None:
+        raise RuntimeError('CPython license not found in the build environment. Locate the exact runtime license before distribution.')
+    copy(python_license,NOTICES/'python'/'CPython'/'LICENSE.txt')
     copy(ROOT/'LICENSE',NOTICES/'PDF-Minimal-AGPL.txt')
     copy(ROOT/'DISTRIBUTION.md',NOTICES/'DISTRIBUTION.txt')
     for d in md.distributions():
@@ -162,7 +205,7 @@ def main():
             if f.name.lower().startswith(('license','licence','copying','notice','copyright','authors')) and f.suffix.lower() not in ('.py','.pyc'):
                 p=Path(d.locate_file(f))
                 if p.is_file(): copy(p,NOTICES/'python'/name/f.name)
-    manifest={'app':APP_VERSION,'os':platform.platform(),'arch':platform.machine(),'python':sys.version,'ghostscript':gs_version,'python_packages':run(sys.executable,'-m','pip','freeze').splitlines()}
+    manifest={'app':APP_VERSION,'os':platform.platform(),'arch':platform.machine(),'python':sys.version,'ghostscript':gs_version,'python_packages':run(sys.executable,'-m','pip','freeze').splitlines(),'pypi_artifacts':pip_artifact_evidence()}
     (NOTICES/'build-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     print('Runtime built.',flush=True)
 

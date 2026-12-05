@@ -12,7 +12,8 @@ m=re.search(r'cargo (\d+)\.(\d+)',sys.argv[1]); assert m and tuple(map(int,m.gro
 PY
 echo '[1/6] Installing local build tools…'
 python3 -m venv --clear .venv-build
-.venv-build/bin/python -m pip install -r engine/requirements.txt -r engine/build-requirements.txt
+mkdir -p release-local/audit
+.venv-build/bin/python -m pip install --report release-local/audit/pip-install-report.json -r engine/requirements.txt -r engine/build-requirements.txt
 [[ -f package-lock.json && -f src-tauri/Cargo.lock ]] || { echo 'Dependency lockfiles missing.'; exit 1; }
 npm ci --no-audit --no-fund
 echo '[2/6] Building standalone engine (Python and Ghostscript)…'

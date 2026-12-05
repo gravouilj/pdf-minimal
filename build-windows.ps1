@@ -5,7 +5,8 @@ function Check-Last { if ($LASTEXITCODE -ne 0) { throw "Command failed ($LASTEXI
 foreach ($cmd in @('node','npm.cmd','cargo','rustc','python')) { if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) { throw "Missing tool : $cmd. See README.md." } }
 Write-Host '[1/5] Preparing build tools'
 python -m venv --clear .venv-build; Check-Last
-& .venv-build\Scripts\python.exe -m pip install -r engine\requirements.txt -r engine\build-requirements.txt; Check-Last
+New-Item -ItemType Directory -Force release-local\audit | Out-Null
+& .venv-build\Scripts\python.exe -m pip install --report release-local\audit\pip-install-report.json -r engine\requirements.txt -r engine\build-requirements.txt; Check-Last
 if (-not (Test-Path package-lock.json) -or -not (Test-Path src-tauri\Cargo.lock)) { throw 'Dependency lockfiles missing.' }
 npm.cmd ci --no-audit --no-fund; Check-Last
 Write-Host '[2/5] Building and testing standalone engine'
