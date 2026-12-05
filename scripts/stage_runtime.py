@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess as sp
 import sys
+import sysconfig
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -110,6 +111,13 @@ def stage_mac():
         for f in p.iterdir():
             if f.is_file() and f.name.upper().startswith(('LICENSE','LICENCE','COPYING','COPYRIGHT','NOTICE')):
                 copy(f,NOTICES/'homebrew'/label/f.name)
+        # Some formulae (e.g. Leptonica) install notices below share/doc.
+        for folder in (p/'share'/'doc', p/'share'/'licenses'):
+            if folder.is_dir():
+                for f in folder.rglob('*'):
+                    if (f.is_file() and f.stat().st_size <= 2*1024*1024
+                            and re.search(r'(?:^|[-_])(licen[cs]e|copying|copyright|notice)', f.name, re.I)):
+                        copy(f,NOTICES/'homebrew'/label/f.relative_to(p))
         # Receipts and installed formula snapshots may contain local build metadata.
         # Keep them in local audit evidence, not in the distributed application.
         if (p/'INSTALL_RECEIPT.json').is_file(): copy(p/'INSTALL_RECEIPT.json', EVIDENCE/label/'INSTALL_RECEIPT.json')
@@ -154,6 +162,14 @@ def main():
     forbidden = ('pillow_heif', 'pillow-heif', 'libx265', 'libde265', 'libheif')
     if any(any(token in name.lower() for token in forbidden) for name in archive.toc):
         raise RuntimeError('Unexpected bundled HEIF/HEVC component in worker')
+    # CPython itself is not a pip distribution; capture the installed runtime license separately.
+    python_licenses = [Path(sys.base_prefix)/'LICENSE.txt', Path(sys.base_prefix)/'LICENSE',
+                       Path(sysconfig.get_path('stdlib'))/'LICENSE.txt',
+                       Path(sysconfig.get_path('stdlib'))/'LICENSE']
+    python_license = next((p for p in python_licenses if p.is_file() and p.stat().st_size > 0),None)
+    if python_license is None:
+        raise RuntimeError('CPython license not found in the build environment. Locate the exact runtime license before distribution.')
+    copy(python_license,NOTICES/'python'/'CPython'/'LICENSE.txt')
     copy(ROOT/'LICENSE',NOTICES/'PDF-Minimal-AGPL.txt')
     copy(ROOT/'DISTRIBUTION.md',NOTICES/'DISTRIBUTION.txt')
     for d in md.distributions():
