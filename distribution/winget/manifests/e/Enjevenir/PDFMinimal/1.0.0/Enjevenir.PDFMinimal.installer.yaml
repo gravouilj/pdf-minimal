@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
+
+PackageIdentifier: Enjevenir.PDFMinimal
+PackageVersion: 1.0.0
+InstallerType: nullsoft
+Scope: user
+ReleaseDate: 2026-12-05
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/gravouilj/pdf-minimal/releases/download/v1.0.0/PDF-Minimal-1.0.0-Windows-x64.exe
+  InstallerSha256: 5000E037098E26C0B34A53AEF426A07CC87A8CEC8D7ADC0E70DC31DBF9BAF054
+ManifestType: installer
+ManifestVersion: 1.28.0
