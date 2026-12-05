@@ -5,8 +5,6 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
-import {Readable,Transform} from 'node:stream';
-import {pipeline} from 'node:stream/promises';
 import {literalSources,candidateRecipes,safeName} from '../src/source-collection.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const args=process.argv.slice(2);
@@ -53,27 +51,37 @@ async function download(item,dest){
 }
 async function fetchSource(sourceUrl,item,dest){
  const temp=dest+'.partial-'+process.pid;
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),300000);
+ const deadline=Date.now()+300000;
+ const maxBytes=1024*1024*1024;
  try{
-  let url=sourceUrl,response;
+  let url=sourceUrl;
   for(let i=0;i<6;i++){
    const parsed=new URL(url);
    if(parsed.protocol!=='https:'||parsed.username||parsed.password)throw Error('Non-HTTPS or credentialed source URL');
-   response=await fetch(url,{signal:controller.signal,redirect:'manual',credentials:'omit',headers:{'User-Agent':'PDF-Minimal-source-collector/1.1'}});
-   if([301,302,303,307,308].includes(response.status)){
-    const location=response.headers.get('location');await response.body?.cancel();
+   const remaining=Math.floor((deadline-Date.now())/1000);
+   if(remaining<=0)throw Error('Source download timeout');
+   // Use system curl rather than Node fetch/Undici, whose HTTP parser crashed
+   // while downloading source archives on macOS CI. Never follow redirects blindly.
+   fs.rmSync(temp,{force:true});
+   const info=execFileSync('curl',['--disable','--silent','--show-error',
+    '--proto','=https','--proto-redir','=https','--connect-timeout','20',
+    '--max-time',String(remaining),'--max-filesize',String(maxBytes),
+    '--user-agent','PDF-Minimal-source-collector/1.2','--output',temp,
+    '--write-out','%{http_code}\\n%{redirect_url}','--url',url],
+    {encoding:'utf8',timeout:remaining*1000+1000,maxBuffer:16384});
+   const [status,location]=info.split('\n');
+   if(['301','302','303','307','308'].includes(status)){
     if(!location)throw Error('Missing redirect target');
     url=new URL(location,url).href;continue;
    }
-   break;
+   if(!/^2\\d\\d$/.test(status))throw Error('Source download failed (HTTP '+status+')');
+   const stat=fs.lstatSync(temp);
+   if(!stat.isFile()||stat.size>maxBytes)throw Error('Source exceeds 1 GiB limit or is not a regular file');
+   if(await hashFile(temp)!==item.sha256)throw Error('SHA-256 mismatch');
+   fs.renameSync(temp,dest);return 'verified-download';
   }
-  if(!response?.ok||!response.body)throw Error('Source download failed (HTTP '+(response?.status??'unknown')+')');
-  const h=createHash('sha256');let bytes=0;
-  const meter=new Transform({transform(chunk,enc,cb){bytes+=chunk.length;if(bytes>1024*1024*1024)return cb(Error('Source exceeds 1 GiB limit'));h.update(chunk);cb(null,chunk);}});
-  await pipeline(Readable.fromWeb(response.body),meter,fs.createWriteStream(temp,{flags:'wx'}),{signal:controller.signal});
-  if(h.digest('hex')!==item.sha256)throw Error('SHA-256 mismatch');
-  fs.renameSync(temp,dest);return 'verified-download';
- }finally{clearTimeout(timer);fs.rmSync(temp,{force:true});}
+  throw Error('Too many redirects');
+ }finally{fs.rmSync(temp,{force:true});}
 }
 for(const {formula,file} of candidateRecipes(report)){
  const entry={formula,file,items:[],unresolved:[],review:'Confirm recipe and installed binary provenance, patches, resources, licenses and build inputs'};
@@ -95,7 +103,7 @@ for(const {formula,file} of candidateRecipes(report)){
    record.file=formula+'/'+item.sha256.slice(0,12)+'-'+filename;
    if(args[1]==='--download'){
     try{record.status=await download(item,path.join(output,record.file));}
-    catch(e){record.status='failed';record.reason=String(e.message).slice(0,180);}
+    catch(e){record.status='failed';record.reason=String(e.message).slice(0,180);console.error('Source download failed:',formula,filename,record.reason);}
    }
   }
  }catch(e){entry.unresolved.push({reason:String(e.message).slice(0,180)});}
