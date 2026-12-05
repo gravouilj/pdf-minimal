@@ -15,6 +15,7 @@ with tempfile.TemporaryDirectory(prefix='PDF Minimal relocation ') as td:
     for key in ('PYTHONHOME','PYTHONPATH','GS_LIB','GS_OPTIONS','GS_FONTPATH','DYLD_LIBRARY_PATH','DYLD_FALLBACK_LIBRARY_PATH','LD_LIBRARY_PATH'):
         env.pop(key,None)
     subprocess.run([sys.executable,str(ROOT/'tests'/'smoke.py')],env=env,check=True)
+    subprocess.run([sys.executable,str(ROOT/'tests'/'image_formats.py')],env=env,check=True)
     # A deliberately absent bundled engine must fail, even if system GS exists.
     env['PDFMINIMAL_BUNDLED_GS']=str(relocated/'does-not-exist')
     import json

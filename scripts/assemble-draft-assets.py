@@ -16,7 +16,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL = ROOT/'release-local'
 GS_SHA = '94943e3c4adb7115d132b3c28b913672f2e62e6a9d802f7e754e716b1634174a'
-MAC_SOURCE_SHA = 'cd21ebfa2d5c19b1220d6749196f6bfdeae02ed91ec0b1e49ecaf155cc3d96c1'
 
 def digest(path):
     with path.open('rb') as f:
@@ -149,6 +148,8 @@ def main():
     audit=LOCAL/'audit'/stem
     inventory=json.loads((audit/'inventory.json').read_text(encoding='utf-8'))
     manifest=inventory['manifest']
+    if manifest['python'].split()[0]!='3.15.2' or not any(p.lower()=='pillow==13.0.0' for p in manifest['python_packages']):
+        raise ValueError('Superseded candidate: require CPython 3.15.2 and Pillow 13.0.0')
     commit=inventory['git_commit']
     if inventory['git_clean'] is not True or not re.fullmatch(r'[a-f0-9]{40}',commit) or inventory['app_version']!='1.0.0':
         raise ValueError('Invalid clean build provenance')
@@ -191,7 +192,10 @@ def main():
                 z.write(path,item['path'])
             if mac:
                 archive=LOCAL/'prepared'/stem/(stem+'-homebrew-source-review.zip')
-                z.write(verified(archive,MAC_SOURCE_SHA),'homebrew-sources.zip')
+                proof=json.loads((archive.parent/'homebrew-source-evidence.json').read_text(encoding='utf-8'))
+                if proof['build_commit']!=commit or proof['candidate_sha256']!=inventory['candidate']['sha256']:
+                    raise ValueError('Homebrew archive belongs to a different candidate')
+                z.write(verified(archive,proof['archive_sha256']),'homebrew-sources.zip')
             else:
                 if args.ghostscript_source is None:
                     raise ValueError('Specify verified Ghostscript source archive')
@@ -207,7 +211,7 @@ def main():
                    'python_packages':py,'rust_packages':rust,'npm_packages':npm,
                    'worker_native_filenames':worker['native_filenames'],
                    'local_codec_versions':worker['local_environment_codec_info'],
-                   'pillow_wheel_build_sources':'https://github.com/python-pillow/Pillow/tree/12.3.0',
+                   'pillow_wheel_build_sources':'https://github.com/python-pillow/Pillow/tree/13.0.0',
                    'review':['Source distributions and notice files are not proof of complete corresponding source.',
                              'Review native Pillow and CPython dependencies, linked libraries, LGPL replacement/relinking, and fonts.',
                              'Windows: review Microsoft Distributable Code conditions in CPython LICENSE and the WebView2 terms.',

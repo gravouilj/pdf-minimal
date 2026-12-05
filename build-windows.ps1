@@ -3,12 +3,18 @@ Set-Location $PSScriptRoot
 $env:PYTHONUTF8 = '1'
 function Check-Last { if ($LASTEXITCODE -ne 0) { throw "Command failed ($LASTEXITCODE)." } }
 foreach ($cmd in @('node','npm.cmd','cargo','rustc','python')) { if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) { throw "Missing tool : $cmd. See README.md." } }
+python -c 'import sys; assert sys.version_info[:3] == (3,15,2), "Use the reviewed CPython 3.15.2 build"'; Check-Last
 Write-Host '[1/5] Preparing build tools'
 python -m venv --clear .venv-build; Check-Last
 New-Item -ItemType Directory -Force release-local\audit | Out-Null
-& .venv-build\Scripts\python.exe -m pip install --report release-local\audit\pip-install-report.json -r engine\requirements.txt -r engine\build-requirements.txt; Check-Last
+& .venv-build\Scripts\python.exe -m pip install --only-binary=:all: --report release-local\audit\pip-install-report.json -r engine\requirements.txt -r engine\build-requirements.txt; Check-Last
 if (-not (Test-Path package-lock.json) -or -not (Test-Path src-tauri\Cargo.lock)) { throw 'Dependency lockfiles missing.' }
 npm.cmd ci --no-audit --no-fund; Check-Last
+& .venv-build\Scripts\python.exe -m pip check; Check-Last
+& .venv-build\Scripts\python.exe scripts\audit-dependencies.py; Check-Last
+npm.cmd audit --audit-level=high; Check-Last
+npm.cmd test; Check-Last
+& .venv-build\Scripts\python.exe tests\image_formats.py; Check-Last
 Write-Host '[2/5] Building and testing standalone engine'
 & .venv-build\Scripts\python.exe scripts\stage_runtime.py; Check-Last
 & .venv-build\Scripts\python.exe scripts\test_runtime.py src-tauri\runtime; Check-Last

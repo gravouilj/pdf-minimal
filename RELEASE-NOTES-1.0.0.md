@@ -1,5 +1,7 @@
 # PDF Minimal 1.0.0
 
+> **UNPUBLISHED — historical candidate data below.** Old Pillow 12.3.0 installers are superseded. Replace checksums and source revisions with the newly tested Pillow 13.0.0 / CPython 3.15.2 candidates before publishing.
+
 Free, open-source, unlimited PDF tools for macOS Apple Silicon and Windows x64.
 
 - Compress, merge, convert and remove PDF pages locally.

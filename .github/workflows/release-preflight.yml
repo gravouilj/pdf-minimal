@@ -1,0 +1,51 @@
+name: Release security preflight
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-preflight.yml'
+      - 'engine/**'
+      - 'package-lock.json'
+      - 'src-tauri/Cargo.lock'
+      - 'scripts/audit-dependencies.py'
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.15.2'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install exact wheels and validate Python packages
+        run: |
+          python -m pip install --only-binary=:all: -r engine/requirements.txt -r engine/build-requirements.txt
+          python -m pip check
+          python -c "import sys, PIL; assert sys.version_info[:3] == (3,15,2); assert PIL.__version__ == '13.0.0'; print(sys.version, PIL.__version__)"
+      - name: Test all supported standard image formats and EXIF
+        run: python tests/image_formats.py
+      - name: Inspect installed Pillow wheel's native SBOM and license entries
+        run: python -c "import importlib.metadata as m,json; d=m.distribution('Pillow'); files=list(d.files or []); print('License entries:', [str(p) for p in files if '.dist-info/licenses/' in str(p)]); [print('SBOM:',json.dumps([{k:c.get(k) for k in ('name','version','licenses','purl')} for c in json.loads(d.locate_file(p).read_text(encoding='utf-8')).get('components',[])])) for p in files if '.dist-info/sboms/' in str(p) and p.suffix=='.json']"
+      - name: Validate frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
+      - name: Check npm security advisories
+        run: npm audit --audit-level=high
+      - name: Check exact registry dependency versions against OSV
+        run: python scripts/audit-dependencies.py

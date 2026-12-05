@@ -1,6 +1,8 @@
 # Changelog
 
 ## 1.0.0 — Unreleased publication candidate
+- Upgrade Pillow to 13.0.0 and use CPython 3.15.2 on both release targets following security review. Restrict image decoding to the declared input format and test all supported standard formats, EXIF orientation and corrupt/mismatched inputs.
+- Check exact registry dependency versions against public advisories before builds; previous Pillow 12.3.0 draft binaries are superseded and must not be published.
 - Freeze the four PDF tools, eleven language variants and voluntary support model after macOS preview validation and Windows CI build/engine tests.
 - Use the on-demand Microsoft WebView2 bootstrapper instead of bundling the full offline installer on Windows. Internet access may be required at setup only; PDF operations remain local.
 - Final binary distribution, signing, corresponding-source and clean-machine checks remain pending.

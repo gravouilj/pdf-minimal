@@ -96,7 +96,7 @@ def main():
         raise FileExistsError('Review archive already exists; preserve or rename it')
     temporary = output.with_suffix('.partial')
     try:
-        with zipfile.ZipFile(temporary, 'x', compression=zipfile.ZIP_STORED, allowZip64=True) as z:
+        with zipfile.ZipFile(temporary, 'x', compression=zipfile.ZIP_STORED, allowZip64=True, strict_timestamps=False) as z:
             for source, dest in entries:
                 z.write(source, dest)
             z.writestr('notices/additional/Leptonica-license.txt', license_text)
@@ -110,6 +110,9 @@ def main():
             temporary.unlink()
     print('Local review archive:', output)
     print('Entries:', len(entries)+2)
-    print('SHA-256:', sha_file(output))
+    checksum = sha_file(output)
+    (folder/'homebrew-source-evidence.json').write_text(json.dumps({'build_commit':inventory['git_commit'],
+        'candidate_sha256':inventory['candidate']['sha256'],'archive_sha256':checksum},indent=2)+'\n',encoding='utf-8')
+    print('SHA-256:', checksum)
 if __name__ == '__main__':
     main()

@@ -9,6 +9,8 @@ warnings.simplefilter('error', Image.DecompressionBombWarning)
 # Use the macOS system decoder instead of redistributing HEVC libraries.
 SIPS = Path('/usr/bin/sips')
 HEIC_EXTENSIONS = {'.heic', '.heif'}
+IMAGE_FORMATS = {'.jpg':'JPEG', '.jpeg':'JPEG', '.png':'PNG', '.webp':'WEBP',
+                 '.tif':'TIFF', '.tiff':'TIFF', '.bmp':'BMP'}
 def heic_supported():
     return sys.platform == 'darwin' and SIPS.is_file()
 
@@ -35,7 +37,7 @@ def decode_heic(p, destination):
     result = sips('-s', 'format', 'png', str(p), '--out', str(destination))
     if result.returncode or not destination.is_file():
         raise UserError(error)
-    with Image.open(destination) as image:
+    with Image.open(destination, formats=['PNG']) as image:
         if image.format != 'PNG':
             raise UserError(error)
     return destination
@@ -153,7 +155,7 @@ def run(q):
     paths=q.get('paths',[])
     if not isinstance(paths,list) or not paths: raise UserError('Sélectionnez un fichier.')
     if op=='images_to_pdf':
-        ext={'.jpg','.jpeg','.png','.webp','.tif','.tiff','.bmp'} | (HEIC_EXTENSIONS if heic_supported() else set())
+        ext=set(IMAGE_FORMATS) | (HEIC_EXTENSIONS if heic_supported() else set())
     else: ext={'.pdf'}
     inputs=[source(v,ext) for v in paths]
     if op not in ('merge','images_to_pdf') and len(inputs)!=1: raise UserError('Sélectionnez un seul PDF.')
@@ -217,7 +219,10 @@ def run(q):
                 expected=len(inputs)
                 for i,p in enumerate(inputs):
                     image_path=decode_heic(p,tmp/f'heic-{i}.png') if p.suffix.lower() in HEIC_EXTENSIONS else p
-                    with Image.open(image_path) as im:
+                    # Select only the advertised decoder; do not dispatch to arbitrary Pillow plugins
+                    # based on a disguised file's header (e.g. EPS or other unsupported formats).
+                    expected_format = 'PNG' if p.suffix.lower() in HEIC_EXTENSIONS else IMAGE_FORMATS[p.suffix.lower()]
+                    with Image.open(image_path, formats=[expected_format]) as im:
                         im=ImageOps.exif_transpose(im)
                         if im.mode in ('RGBA','LA') or 'transparency' in im.info:
                             rgba=im.convert('RGBA'); bg=Image.new('RGB',rgba.size,'white'); bg.paste(rgba,mask=rgba.getchannel('A')); im=bg
