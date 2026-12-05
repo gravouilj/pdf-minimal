@@ -11,9 +11,12 @@ test('download catalog shows actual assets newest first',()=>{
  assert.ok(s.indexOf('/tag/v0.10.0')<s.indexOf('/tag/v0.9.0'));
  assert.ok(!s.includes('v8.0.0')&&!s.includes('v9.0.0'));
  assert.ok(!s.includes('PDF-Minimal-0.10.0-Windows-x64.exe'));
+ assert.match(s,/\[Download DMG\]\(https:\/\/github\.com\/gravouilj\/pdf-minimal\/releases\/download\/v0\.10\.0\/PDF-Minimal-0\.10\.0-macOS-arm64\.dmg\)/);
+ assert.match(s,/\[Download EXE\]\(https:\/\/github\.com\/gravouilj\/pdf-minimal\/releases\/download\/v0\.9\.0\/PDF-Minimal-0\.9\.0-Windows-x64\.exe\)/);
+ assert.ok(s.indexOf('Download DMG')<s.indexOf('All releases and release notes'));
 });
 test('empty releases and markers',()=>{
- assert.match(downloadsMarkdown([]),/No stable installers/);
+ assert.match(downloadsMarkdown([]),/first public release is being prepared/);
  const readme='intro\n<!-- DOWNLOADS:BEGIN -->\nold\n<!-- DOWNLOADS:END -->\nend';
  const next=replaceDownloads(readme,[]);
  assert.ok(next.startsWith('intro\n')&&next.endsWith('\nend'));
