@@ -2,24 +2,25 @@
 import {TARGETS,stableReleases,hasInstaller,installerName} from './updates.js';
 const BASE='https://github.com/gravouilj/pdf-minimal/releases';
 const labels=['macOS Apple Silicon','macOS Intel','Windows x64'];
-const download=(r,target)=>'['+(target==='Windows-x64'?'EXE':'DMG')+']('+BASE+'/download/'+r.tag_name+'/'+installerName(r.tag_name,target)+')';
+const download=(r,target,label=target==='Windows-x64'?'EXE':'DMG')=>'['+label+']('+BASE+'/download/'+r.tag_name+'/'+installerName(r.tag_name,target)+')';
 export function downloadsMarkdown(releases){
  const published=stableReleases(releases).filter(r=>TARGETS.some(t=>hasInstaller(r,t)));
- const lines=['[All releases and release notes]('+BASE+')',''];
+ const lines=[];
  if(!published.length){
-  lines.push('**No stable installers have been published yet.** The macOS Apple Silicon preview has been built and tested locally; Windows x64 and Mac Intel remain pending validation. The source ZIP is not an installer.');
+  lines.push('**The first public release is being prepared.** Direct installer links will appear here as soon as the corresponding stable release assets are published. The source ZIP is not an installer.');
+  lines.push('','[All releases and release notes]('+BASE+')');
   return lines.join('\n');
  }
  lines.push('### Latest available download by platform','','| Platform | Version | Installer |','| --- | --- | --- |');
  TARGETS.forEach((t,i)=>{
   const r=published.find(r=>hasInstaller(r,t));
-  lines.push('| '+labels[i]+' | '+(r?r.tag_name:'Not released')+' | '+(r?download(r,t):'—')+' |');
+  lines.push('| '+labels[i]+' | '+(r?r.tag_name:'Not released')+' | '+(r?download(r,t,t==='Windows-x64'?'Download EXE':'Download DMG'):'—')+' |');
  });
  lines.push('','### Release history — newest version first','','| Version | macOS Apple Silicon | macOS Intel | Windows x64 |','| --- | --- | --- | --- |');
  for(const r of published){
   lines.push('| ['+r.tag_name+']('+BASE+'/tag/'+r.tag_name+') | '+TARGETS.map(t=>hasInstaller(r,t)?download(r,t):'—').join(' | ')+' |');
  }
- lines.push('','Only uploaded installers in stable releases are listed. Older versions are provided for reference; prefer the newest compatible release. Check release notes for checksums, sources and platform requirements.');
+ lines.push('','[All releases and release notes]('+BASE+')','','Only uploaded installers in stable releases are listed. Older versions are provided for reference; prefer the newest compatible release. Check release notes for checksums, sources and platform requirements.');
  return lines.join('\n');
 }
 export function replaceDownloads(readme,releases){

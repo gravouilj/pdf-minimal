@@ -2,19 +2,25 @@
 
 # PDF Minimal — Free offline PDF compressor & tools for macOS and Windows
 
-**Compress, merge, convert and remove PDF pages locally. Free, open source, unlimited. No uploads, no account, no subscription.**
+**Your PDFs. Your computer. No cloud required.**
 
-Developed by [Enjevenir](https://enjevenir.vercel.app/). PDF Minimal is a multilingual desktop application with 11 language variants. The macOS Apple Silicon candidate has passed local functional testing; Windows x64 has passed automated build, installation and engine tests. Check release notes for actual downloads and supported platforms. Intel Mac remains untested. Only published installers are listed below.
+Compress, merge, convert and remove PDF pages locally. Free, open source and unlimited, with no document uploads, account, subscription or ads. PDF Minimal is a lightweight desktop application by [Enjevenir](https://enjevenir.vercel.app/), available in 11 language variants.
 
 ## Download PDF Minimal
 
 <!-- DOWNLOADS:BEGIN -->
-[All releases and release notes](https://github.com/gravouilj/pdf-minimal/releases)
+**The first public release is being prepared.** Direct installer links will appear here as soon as the corresponding stable release assets are published. The source ZIP is not an installer.
 
-**No stable installers have been published yet.** The macOS Apple Silicon preview has been built and tested locally; Windows x64 and Mac Intel remain pending validation. The source ZIP is not an installer.
+[All releases and release notes](https://github.com/gravouilj/pdf-minimal/releases)
 <!-- DOWNLOADS:END -->
 
-Official publisher: [Enjevenir](https://enjevenir.vercel.app/). GitHub Releases is the official download channel for PDF Minimal.
+Official publisher: [Enjevenir](https://enjevenir.vercel.app/). GitHub Releases is the official download channel. Use the direct installer links above when available; the release pages provide checksums, sources and installation information.
+
+## Why keep your PDFs offline?
+
+Online tools such as iLovePDF Web are convenient, but their server-side tools require sending your documents to a third party. [iLovePDF's security policy](https://www.ilovepdf.com/help/security) states that standard uploaded files are normally deleted within two hours; its desktop app also supports local processing.
+
+**Why upload a confidential document at all when you can process it on your own computer?** PDF Minimal performs its PDF operations locally and is free and open source, with no usage limits. You do not need to rely on a remote service's file-retention policy for these operations.
 
 ## What can PDF Minimal do?
 
@@ -38,7 +44,9 @@ Optional weekly update checks and a manual check use public GitHub release metad
 
 **Can I merge PDF files or convert JPG to PDF without uploading them?** Yes. Merge, image conversion, PDF to JPEG and page removal are all local operations.
 
-**Is PDF Minimal available for Windows and Mac?** The application targets both systems; the Apple Silicon preview has been locally tested and Windows x64 has passed CI build and engine tests; final installation testing remains pending. The download table above lists actual published installers, not planned ones.
+**Is PDF Minimal an offline alternative to iLovePDF?** Yes, for the four supported tool groups: PDF compression, merging, image/PDF conversion and page removal. It is not intended to reproduce every iLovePDF feature.
+
+**Is PDF Minimal available for Windows and Mac?** The initial release targets macOS Apple Silicon and Windows x64. Intel Mac is not yet validated. The download section above lists only published installers; see the release notes for installation requirements.
 
 **How do I update PDF Minimal?** Use the Updates dialog or macOS application menu. Optional weekly checks are off by default. Download the matching installer and install it manually.
 
@@ -71,7 +79,7 @@ The table is an overview, not a complete license manifest. Native codecs, bundle
 
 ## Installation and source code
 
-The project aims to provide standalone installers; no development tools are needed by end users after installation. Windows setup may download Microsoft WebView2 if it is missing; PDF operations remain offline after installation. Current preview builds are not notarized or commercially signed. Follow the platform's security instructions only for a trusted download. See [build instructions](DEVELOPMENT.md), [distribution requirements](DISTRIBUTION.md) and [release process](RELEASE-PROCESS.md).
+The project aims to provide standalone installers; no development tools are needed by end users after installation. Windows setup may download Microsoft WebView2 if it is missing; PDF operations remain offline after installation. The initial 1.0.0 installers are not Apple-notarized or commercially signed. Follow the platform's security instructions only for a trusted download. See [build instructions](DEVELOPMENT.md), [distribution requirements](DISTRIBUTION.md) and [release process](RELEASE-PROCESS.md).
 
 ## License
 
