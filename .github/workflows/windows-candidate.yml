@@ -4,21 +4,23 @@ on:
   workflow_dispatch:
     inputs:
       upload_candidate:
-        description: 'Upload installer only after distribution review (default: build/test only)'
+        description: 'Retain installer and sources in existing unpublished v1.0.0 draft (default: build/test only)'
         type: boolean
         required: false
         default: false
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: windows-2025
-    timeout-minutes: 50
+    timeout-minutes: 75
     env:
       PYTHONUTF8: '1'
       CI: 'true'
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
@@ -138,15 +140,41 @@ jobs:
             release-local/PDF-Minimal-*-Windows-x64.exe.sha256
           if-no-files-found: error
           retention-days: 7
-      - name: Archive reviewed candidate (no release publication)
+      - name: Retain tested installer in existing draft
         if: ${{ inputs.upload_candidate }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: PDF-Minimal-Windows-x64-test
-          path: |
-            release-local/PDF-Minimal-*-Windows-x64.exe
-            release-local/PDF-Minimal-*-Windows-x64.exe.sha256
-            release-local/audit/PDF-Minimal-*-Windows-x64/inventory.json
-            src-tauri/runtime/notices/
-          if-no-files-found: error
-          retention-days: 7
+        timeout-minutes: 10
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_REPOSITORY -ne 'gravouilj/pdf-minimal' -or $env:GITHUB_REF -ne 'refs/heads/main') { throw 'Draft upload requires official main' }
+          $release = gh release view v1.0.0 --repo $env:GITHUB_REPOSITORY --json isDraft,assets,tagName | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or -not $release.isDraft -or $release.tagName -ne 'v1.0.0') { throw 'Existing draft v1.0.0 is required' }
+          $exe = 'release-local\PDF-Minimal-1.0.0-Windows-x64.exe'
+          if ($release.assets.name -contains (Split-Path $exe -Leaf)) { throw 'Draft installer already exists; do not overwrite' }
+          gh release upload v1.0.0 "$exe" "$exe.sha256" --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -ne 0) { throw 'Draft installer upload failed' }
+      - name: Assemble matching Windows source and notice archive
+        if: ${{ inputs.upload_candidate }}
+        timeout-minutes: 25
+        shell: pwsh
+        run: |
+          & .venv-build\Scripts\python.exe scripts\assemble-draft-assets.py PDF-Minimal-1.0.0-Windows-x64 --ghostscript-source (Join-Path $env:RUNNER_TEMP 'ghostpdl-10.08.0.tar.xz')
+          if ($LASTEXITCODE -ne 0) { throw 'Source assembly failed; tested installer remains in the draft' }
+      - name: Attach source archive to unpublished draft
+        if: ${{ inputs.upload_candidate }}
+        timeout-minutes: 10
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $release = gh release view v1.0.0 --repo $env:GITHUB_REPOSITORY --json isDraft,assets,tagName | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or -not $release.isDraft) { throw 'Draft required; no public upload' }
+          $folder = 'release-local\draft\PDF-Minimal-1.0.0-Windows-x64'
+          $bundle = Join-Path $folder 'PDF-Minimal-1.0.0-Windows-x64-sources.zip'
+          if ($release.assets.name -contains (Split-Path $bundle -Leaf)) { throw 'Draft sources already exist; do not overwrite' }
+          gh release upload v1.0.0 "$bundle" "$bundle.sha256" (Join-Path $folder 'PDF-Minimal-1.0.0-Windows-x64-review.json') --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -ne 0) { throw 'Draft source upload failed' }
+          Write-Host 'Windows candidate retained in the draft. No release published.'
