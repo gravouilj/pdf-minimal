@@ -28,6 +28,18 @@ with tempfile.TemporaryDirectory() as td:
         out=d/f'{lev}.pdf'; r=ok('compress',[p],destination=str(out),level=lev)
         if r['saved']: assert len(PdfReader(out).pages)==1 and out.stat().st_size<p.stat().st_size
         print(f'OK — compression {lev}: {r["bytes"]} bytes (original {r["before"]})')
+    # Actual native engine batch, including same-name inputs and a corrupt PDF.
+    another=d/'another';another.mkdir();same=another/p.name;same.write_bytes(p.read_bytes())
+    broken=d/'broken.pdf';broken.write_bytes(b'Not a PDF')
+    batch_sources={x:hashfile(x) for x in (p,same,broken,blank)}
+    batch=ok('compress_batch',[p,broken,same,blank],destination=str(d),level='maximum')
+    assert batch['saved_count']>=2 and batch['failed_count']==1 and batch['count']==4,batch
+    assert [row['status'] for row in batch['results'][:3]]==['saved','failed','saved'],batch
+    outputs=[row['output'] for row in batch['results'] if row['status']=='saved']
+    assert len(set(outputs))==len(outputs)
+    assert all((d/batch['name']/name).is_file() for name in outputs)
+    assert all(hashfile(x)==h for x,h in batch_sources.items())
+    print('OK — batch compression, same-name outputs, partial failure, originals preserved')
     merged=d/'merge.pdf'; r=ok('merge',[blank,p],destination=str(merged),compress=False); assert r['pages']==3; print('OK — merge and page order')
     cut=d/'cut.pdf'; r=ok('remove_pages',[merged],destination=str(cut),remove=[1,3],compress=True,level='recommended'); assert r['pages']==1;print('OK — page removal and optional compression')
     converted=d/'images.pdf'; r=ok('images_to_pdf',[png,jpg],destination=str(converted),compress=True,level='recommended'); assert r['pages']==2;print('OK — images to PDF with compression')

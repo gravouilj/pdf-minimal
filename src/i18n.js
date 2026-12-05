@@ -15,6 +15,13 @@ export const languages = {
 };
 export const messages = {
   "fr": {
+    "batchAction": "Compresser les PDF",
+    "batchHint": "Chaque PDF sera traité séparément. Les copies réduites seront enregistrées dans un nouveau dossier.",
+    "batchDone": "Compression par lots terminée",
+    "batchSummary": "{saved} enregistrés · {unchanged} inchangés · {failed} en échec",
+    "batchSaved": "Enregistré",
+    "batchUnchanged": "Pas de réduction",
+    "batchFailed": "Échec",
     "tabCompress": "Compresser",
     "tabMerge": "Fusionner",
     "tabConvert": "Convertir",
@@ -133,6 +140,13 @@ export const messages = {
     "updateDetails": "Confidentialité et fonctionnement"
   },
   "en": {
+    "batchAction": "Compress PDFs",
+    "batchHint": "Each PDF is processed separately. Smaller copies are saved in a new folder.",
+    "batchDone": "Batch compression complete",
+    "batchSummary": "{saved} saved · {unchanged} unchanged · {failed} failed",
+    "batchSaved": "Saved",
+    "batchUnchanged": "No reduction",
+    "batchFailed": "Failed",
     "tabCompress": "Compress",
     "tabMerge": "Merge",
     "tabConvert": "Convert",
@@ -251,6 +265,13 @@ export const messages = {
     "updateDetails": "Privacy and how it works"
   },
   "es": {
+    "batchAction": "Comprimir PDF",
+    "batchHint": "Cada PDF se procesa por separado. Las copias reducidas se guardan en una nueva carpeta.",
+    "batchDone": "Compresión por lotes finalizada",
+    "batchSummary": "{saved} guardados · {unchanged} sin cambios · {failed} con errores",
+    "batchSaved": "Guardado",
+    "batchUnchanged": "Sin reducción",
+    "batchFailed": "Error",
     "tabCompress": "Comprimir",
     "tabMerge": "Unir",
     "tabConvert": "Convertir",
@@ -369,6 +390,13 @@ export const messages = {
     "updateDetails": "Privacidad y funcionamiento"
   },
   "de": {
+    "batchAction": "PDFs komprimieren",
+    "batchHint": "Jede PDF-Datei wird einzeln verarbeitet. Kleinere Kopien werden in einem neuen Ordner gespeichert.",
+    "batchDone": "Stapelkomprimierung abgeschlossen",
+    "batchSummary": "{saved} gespeichert · {unchanged} unverändert · {failed} fehlgeschlagen",
+    "batchSaved": "Gespeichert",
+    "batchUnchanged": "Keine Verkleinerung",
+    "batchFailed": "Fehlgeschlagen",
     "tabCompress": "Komprimieren",
     "tabMerge": "Zusammenfügen",
     "tabConvert": "Konvertieren",
@@ -487,6 +515,13 @@ export const messages = {
     "updateDetails": "Datenschutz und Funktionsweise"
   },
   "it": {
+    "batchAction": "Comprimi PDF",
+    "batchHint": "Ogni PDF viene elaborato separatamente. Le copie ridotte vengono salvate in una nuova cartella.",
+    "batchDone": "Compressione in batch completata",
+    "batchSummary": "{saved} salvati · {unchanged} invariati · {failed} non riusciti",
+    "batchSaved": "Salvato",
+    "batchUnchanged": "Nessuna riduzione",
+    "batchFailed": "Non riuscito",
     "tabCompress": "Comprimi",
     "tabMerge": "Unisci",
     "tabConvert": "Converti",
@@ -605,6 +640,13 @@ export const messages = {
     "updateDetails": "Privacy e funzionamento"
   },
   "pt": {
+    "batchAction": "Comprimir PDFs",
+    "batchHint": "Cada PDF é processado separadamente. As cópias menores são guardadas numa nova pasta.",
+    "batchDone": "Compressão em lote concluída",
+    "batchSummary": "{saved} guardados · {unchanged} inalterados · {failed} com falha",
+    "batchSaved": "Guardado",
+    "batchUnchanged": "Sem redução",
+    "batchFailed": "Falha",
     "tabCompress": "Comprimir",
     "tabMerge": "Juntar",
     "tabConvert": "Converter",
@@ -723,6 +765,13 @@ export const messages = {
     "updateDetails": "Privacidade e funcionamento"
   },
   "ja": {
+    "batchAction": "PDFをまとめて圧縮",
+    "batchHint": "PDFは個別に処理され、サイズが小さくなったコピーは新しいフォルダーに保存されます。",
+    "batchDone": "一括圧縮が完了しました",
+    "batchSummary": "保存 {saved} 件 · 変更なし {unchanged} 件 · 失敗 {failed} 件",
+    "batchSaved": "保存済み",
+    "batchUnchanged": "縮小なし",
+    "batchFailed": "失敗",
     "tabCompress": "圧縮",
     "tabMerge": "結合",
     "tabConvert": "変換",
@@ -841,6 +890,13 @@ export const messages = {
     "updateDetails": "プライバシーと動作について"
   },
   "zh-Hans": {
+    "batchAction": "批量压缩 PDF",
+    "batchHint": "每个 PDF 单独处理，压缩后的较小副本保存在新文件夹中。",
+    "batchDone": "批量压缩完成",
+    "batchSummary": "已保存 {saved} 个 · 未更改 {unchanged} 个 · 失败 {failed} 个",
+    "batchSaved": "已保存",
+    "batchUnchanged": "未缩小",
+    "batchFailed": "失败",
     "tabCompress": "压缩",
     "tabMerge": "合并",
     "tabConvert": "转换",
@@ -959,6 +1015,13 @@ export const messages = {
     "updateDetails": "隐私和工作方式"
   },
   "zh-Hant": {
+    "batchAction": "批次壓縮 PDF",
+    "batchHint": "每個 PDF 分別處理，壓縮後較小的副本會儲存在新資料夾中。",
+    "batchDone": "批次壓縮完成",
+    "batchSummary": "已儲存 {saved} 個 · 未變更 {unchanged} 個 · 失敗 {failed} 個",
+    "batchSaved": "已儲存",
+    "batchUnchanged": "未縮小",
+    "batchFailed": "失敗",
     "tabCompress": "壓縮",
     "tabMerge": "合併",
     "tabConvert": "轉換",
@@ -1077,6 +1140,13 @@ export const messages = {
     "updateDetails": "隱私與運作方式"
   },
   "ar": {
+    "batchAction": "ضغط ملفات PDF",
+    "batchHint": "تتم معالجة كل ملف على حدة. تُحفظ النسخ الأصغر في مجلد جديد.",
+    "batchDone": "اكتمل الضغط الدفعي",
+    "batchSummary": "تم حفظ {saved} · دون تغيير {unchanged} · فشل {failed}",
+    "batchSaved": "تم الحفظ",
+    "batchUnchanged": "لم ينخفض الحجم",
+    "batchFailed": "فشل",
     "tabCompress": "ضغط",
     "tabMerge": "دمج",
     "tabConvert": "تحويل",
@@ -1195,6 +1265,13 @@ export const messages = {
     "updateDetails": "الخصوصية وطريقة العمل"
   },
   "hi": {
+    "batchAction": "PDF फ़ाइलें संपीड़ित करें",
+    "batchHint": "हर PDF अलग संसाधित होती है। छोटी प्रतियाँ नए फ़ोल्डर में सहेजी जाती हैं।",
+    "batchDone": "बैच संपीड़न पूरा हुआ",
+    "batchSummary": "{saved} सहेजे गए · {unchanged} अपरिवर्तित · {failed} विफल",
+    "batchSaved": "सहेजा गया",
+    "batchUnchanged": "आकार नहीं घटा",
+    "batchFailed": "विफल",
     "tabCompress": "संपीड़न",
     "tabMerge": "मिलाएँ",
     "tabConvert": "बदलें",
