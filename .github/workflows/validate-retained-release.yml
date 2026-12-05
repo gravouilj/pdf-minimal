@@ -1,5 +1,8 @@
 name: Validate retained 1.0.0 release
 on:
+  push:
+    branches: [main]
+    paths: ['scripts/inspect-retained-release.py']
   workflow_run:
     workflows: ['Windows x64 candidate', 'macOS arm64 candidate']
     types: [completed]
@@ -15,7 +18,7 @@ permissions:
   actions: read
 jobs:
   ready:
-    if: github.repository == 'gravouilj/pdf-minimal' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository))
+    if: github.repository == 'gravouilj/pdf-minimal' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
