@@ -9,12 +9,32 @@ Compress, merge, convert and remove PDF pages locally. Free, open source and unl
 ## Download PDF Minimal
 
 <!-- DOWNLOADS:BEGIN -->
-**The first public release is being prepared.** Direct installer links will appear here as soon as the corresponding stable release assets are published. The source ZIP is not an installer.
+**Free download — choose your platform**
+
+[![Download macOS Apple Silicon (v1.0.0)](docs/downloads/macOS-arm64.svg)](https://github.com/gravouilj/pdf-minimal/releases/download/v1.0.0/PDF-Minimal-1.0.0-macOS-arm64.dmg)  [![Download Windows x64 (v1.0.0)](docs/downloads/Windows-x64.svg)](https://github.com/gravouilj/pdf-minimal/releases/download/v1.0.0/PDF-Minimal-1.0.0-Windows-x64.exe)
+
+Only use the installers linked here; never download assets whose names begin with `superseded-`.
+
+### Latest available download by platform
+
+| Platform | Version | Installer |
+| --- | --- | --- |
+| macOS Apple Silicon | v1.0.0 | [Download DMG](https://github.com/gravouilj/pdf-minimal/releases/download/v1.0.0/PDF-Minimal-1.0.0-macOS-arm64.dmg) |
+| macOS Intel | Not released | — |
+| Windows x64 | v1.0.0 | [Download EXE](https://github.com/gravouilj/pdf-minimal/releases/download/v1.0.0/PDF-Minimal-1.0.0-Windows-x64.exe) |
+
+### Release history — newest version first
+
+| Version | macOS Apple Silicon | macOS Intel | Windows x64 |
+| --- | --- | --- | --- |
+| [v1.0.0](https://github.com/gravouilj/pdf-minimal/releases/tag/v1.0.0) | [DMG](https://github.com/gravouilj/pdf-minimal/releases/download/v1.0.0/PDF-Minimal-1.0.0-macOS-arm64.dmg) | — | [EXE](https://github.com/gravouilj/pdf-minimal/releases/download/v1.0.0/PDF-Minimal-1.0.0-Windows-x64.exe) |
 
 [All releases and release notes](https://github.com/gravouilj/pdf-minimal/releases)
+
+Only uploaded installers in stable releases are listed. Older versions are provided for reference; prefer the newest compatible release. Check release notes for checksums, sources and platform requirements.
 <!-- DOWNLOADS:END -->
 
-Official publisher: [Enjevenir](https://enjevenir.vercel.app/). GitHub Releases is the official download channel. Use the direct installer links above when available; the release pages provide checksums, sources and installation information.
+Official publisher: [Enjevenir](https://enjevenir.vercel.app/). GitHub Releases is the official download channel. Use the direct installer links above; the release pages provide checksums, sources and installation information.
 
 ## Installation
 
@@ -54,7 +74,7 @@ Online tools such as iLovePDF Web are convenient, but their server-side tools re
 
 - **Compress PDF files offline:** three compression levels powered by Ghostscript.
 - **Merge PDFs:** combine documents and change their order.
-- **Convert images to PDF:** JPG, PNG, WebP, TIFF, BMP; HEIC/HEIF via the macOS system decoder. HEIC/HEIF is not supported in the Windows candidate.
+- **Convert images to PDF:** JPG, PNG, WebP, TIFF, BMP; HEIC/HEIF via the macOS system decoder. HEIC/HEIF is not supported on Windows.
 - **Convert PDF to JPEG:** export pages as images locally.
 - **Remove PDF pages:** select pages using thumbnails; optional compression for PDF outputs.
 

@@ -23,3 +23,12 @@ test('empty releases and markers',()=>{
  assert.equal(replaceDownloads(next,[]),next);
  assert.throws(()=>replaceDownloads('missing',[]));
 });
+
+test('visual downloads only link to uploaded canonical installers',()=>{
+ const s=downloadsMarkdown([r('v1.0.0','macOS-arm64'),r('v1.0.0','Windows-x64',{assets:[{name:installerName('v1.0.0','Windows-x64'),state:'uploaded'},{name:'superseded-123-PDF-Minimal-1.0.0-Windows-x64.exe',state:'uploaded'}]})]);
+ assert.ok(s.includes('[![Download macOS Apple Silicon (v1.0.0)](docs/downloads/macOS-arm64.svg)](https://github.com/gravouilj/pdf-minimal/releases/download/v1.0.0/PDF-Minimal-1.0.0-macOS-arm64.dmg)'));
+ assert.ok(s.includes('[![Download Windows x64 (v1.0.0)](docs/downloads/Windows-x64.svg)](https://github.com/gravouilj/pdf-minimal/releases/download/v1.0.0/PDF-Minimal-1.0.0-Windows-x64.exe)'));
+ assert.ok(!s.includes('docs/downloads/macOS-x86_64.svg'));
+ assert.ok(!s.includes('superseded-123-'));
+ assert.ok(!downloadsMarkdown([r('v1.0.0','Windows-x64',{assets:[{name:installerName('v1.0.0','Windows-x64'),state:'new'}]})]).includes('docs/downloads/Windows-x64.svg'));
+});
