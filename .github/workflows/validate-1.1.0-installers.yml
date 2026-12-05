@@ -1,4 +1,4 @@
-# Test-only builds. No installer upload, release write, signing secrets or deployment.
+# Test and source review only. No installer upload, release write, signing secrets or deployment.
 name: 1.1.0 installer validation
 on:
   push:
@@ -11,7 +11,7 @@ jobs:
   macos:
     if: github.repository == 'gravouilj/pdf-minimal' && github.ref == 'refs/heads/main'
     runs-on: macos-15
-    timeout-minutes: 75
+    timeout-minutes: 100
     env:
       CI: 'true'
       PYTHONUTF8: '1'
@@ -73,12 +73,25 @@ jobs:
           sleep 10
           kill -0 "$pid"
           echo 'Installed app process survived startup; not a human UI test.'
+      - name: Prepare candidate-bound corresponding-source evidence
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          stem=PDF-Minimal-1.1.0-macOS-arm64
+          node scripts/prepare-release.mjs "release-local/$stem.dmg"
+          .venv-build/bin/python scripts/inspect-worker.py "src-tauri/target/release/bundle/macos/PDF Minimal.app/Contents/Resources/runtime/pdf-worker" "release-local/prepared/$stem/inventory.json"
+          command -v curl
+          node scripts/collect-sources.mjs "release-local/prepared/$stem/source-review.json" --download
+          .venv-build/bin/python scripts/assemble-homebrew-sources.py "$stem"
+          .venv-build/bin/python scripts/assemble-draft-assets.py "$stem"
+      - name: Summarize candidate-bound source evidence
+        run: .venv-build/bin/python scripts/summarize-source-review.py PDF-Minimal-1.1.0-macOS-arm64
       - name: Print validated candidate hash
         run: cat release-local/PDF-Minimal-1.1.0-macOS-arm64.dmg.sha256
   windows:
     if: github.repository == 'gravouilj/pdf-minimal' && github.ref == 'refs/heads/main'
     runs-on: windows-2025
-    timeout-minutes: 75
+    timeout-minutes: 100
     env:
       PYTHONUTF8: '1'
       CI: 'true'
@@ -219,6 +232,17 @@ jobs:
           } finally {
             if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
           }
+      - name: Assemble matching Windows source and notice archive
+        timeout-minutes: 25
+        shell: pwsh
+        run: |
+          & .venv-build\Scripts\python.exe scripts\assemble-draft-assets.py PDF-Minimal-1.1.0-Windows-x64 --ghostscript-source (Join-Path $env:RUNNER_TEMP 'ghostpdl-10.08.0.tar.xz')
+          if ($LASTEXITCODE -ne 0) { throw 'Source assembly failed; existing draft is unchanged' }
+      - name: Summarize candidate-bound source evidence
+        shell: pwsh
+        run: |
+          & .venv-build\Scripts\python.exe scripts\summarize-source-review.py PDF-Minimal-1.1.0-Windows-x64
+          if ($LASTEXITCODE -ne 0) { throw 'Source review summary failed' }
       - name: Print validated candidate hash
         shell: pwsh
         run: Get-Content release-local/PDF-Minimal-1.1.0-Windows-x64.exe.sha256

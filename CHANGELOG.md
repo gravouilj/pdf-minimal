@@ -6,7 +6,7 @@
 - Set image resolution (72, 96, 150, 200 or 300 DPI) and optionally convert to grayscale using native Ghostscript options.
 - Select a folder and optionally include subfolders; skip links and non-PDF files.
 - Keep the existing four tabs, eleven language variants, optional update checks and voluntary support. No new dependencies or AI.
-- Native preflight 47552411294 passed the complete frozen-worker/Ghostscript tests on macOS and Windows. Desktop installer, final distribution/source review and clean-machine tests remain pending.
+- Native preflight 47552411294 passed the complete frozen-worker/Ghostscript tests on macOS and Windows. Installer validation 47553599893 passed both builds, installed engine tests and GUI startup checks on hosted runners. Final distribution/source review and interactive clean-machine tests remain pending.
 
 ## 1.0.0 — First public release (2026-12-05)
 - Upgrade Pillow to 13.0.0 and use CPython 3.15.2 on both release targets following security review. Restrict image decoding to the declared input format and test all supported standard formats, EXIF orientation and corrupt/mismatched inputs.
