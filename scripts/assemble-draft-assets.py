@@ -180,7 +180,8 @@ def main():
         app=temp/'application-source.zip'
         run('git','archive','--format=zip','--output='+str(app),commit)
         bundle=stage/(stem+'-sources.zip')
-        with zipfile.ZipFile(bundle,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=3,allowZip64=True) as z:
+        # Registry archives may preserve Unix-epoch timestamps; ZIP starts at 1980.
+        with zipfile.ZipFile(bundle,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=3,allowZip64=True,strict_timestamps=False) as z:
             z.write(app,'application-source.zip')
             for item in inventory['runtime_files']:
                 if not item['path'].startswith('notices/') or item['path'].endswith(('/build-manifest.json','/homebrew-versions.txt')):
