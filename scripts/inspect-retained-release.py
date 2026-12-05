@@ -82,8 +82,14 @@ def inspect_bundle(p):
         with zipfile.ZipFile(io.BytesIO(z.read('application-source.zip'))) as application:
             for path in ('engine/requirements.txt','engine/build-requirements.txt','package-lock.json','src-tauri/Cargo.lock','engine/pdf_engine.py'):
                 data=subprocess.check_output(['git','show',commit+':'+path],timeout=30)
-                if application.read(path)!=data:
-                    raise ValueError('Application source mismatch: '+path)
+                archived=application.read(path)
+                if archived!=data:
+                    # Git archive may apply Windows checkout EOL conversion. Accept only
+                    # exact CRLF-to-LF equivalence for these explicitly named text files.
+                    if filename.endswith('.exe') and archived.replace(b'\r\n',b'\n')==data.replace(b'\r\n',b'\n'):
+                        print('Verified Windows line-ending-only difference:',path,flush=True)
+                    else:
+                        raise ValueError('Application source mismatch: '+path)
             if b'Pillow==13.0.0' not in application.read('engine/requirements.txt'):
                 raise ValueError('Superseded source tree')
         print('Application source revision:',index['build_commit'],flush=True)
