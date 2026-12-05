@@ -11,6 +11,15 @@ Free, open-source, unlimited PDF tools for macOS Apple Silicon and Windows x64.
 
 The macOS DMG is ad-hoc signed, not Apple-notarized. Windows setup is not commercially signed and may require an internet connection to install Microsoft WebView2 if missing. Verify the SHA-256 of your download and follow the operating system's documented security procedures for trusted individual applications. Do not disable system security protections. Intel Mac and Windows ARM64 are not offered in this release.
 
+## Installer checksums and source revisions
+
+| Platform | SHA-256 |
+| --- | --- |
+| macOS ARM64 | `48e9567587f5331f3dca71927cb8929f2bb0689b6609ed53bfa2ba0c06221791` |
+| Windows x64 | `b85d88a2ae1f60667f4a4fcc11de1ab25462366e69a152986a3a681aa8b9d9fb` |
+
+Exact application source: [macOS](https://github.com/gravouilj/pdf-minimal/tree/68c4d9de0380f0bfc3597b81b15ebfefc6a03cdb) and [Windows](https://github.com/gravouilj/pdf-minimal/tree/077765e8c6dc3b814f5b65558d0c136b2b9feaf2). See [platform source map](https://github.com/gravouilj/pdf-minimal/blob/main/SOURCES-1.0.0.md) for all four uploaded file hashes. These are candidate records, pending release approval.
+
 ## Sources and licenses
 
 The platform-specific source archives contain the exact application source revision recorded for each installer, build inputs, notices and source references. Consult SOURCE-INDEX.json inside each archive and [the distribution documentation](https://github.com/gravouilj/pdf-minimal/blob/main/DISTRIBUTION.md). PDF Minimal is AGPL-3.0-only; third-party terms apply separately.
