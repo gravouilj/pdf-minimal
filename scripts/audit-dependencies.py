@@ -18,16 +18,16 @@ ROOT=Path(__file__).resolve().parents[1]
 REVIEW_UNTIL=date(2027,1,5)
 REVIEWED_MAINTENANCE={
     ('crates.io','chrono','0.4.45','RUSTSEC-2026-0543'): (
-        '2026-11-17T10:15:02.344223779Z',
+        '2026-11-17T10:15:02.344223Z',
         'Unmaintained; transitive via serde_with. Track upstream migration to jiff/time.'),
     ('crates.io','zbus_names','4.3.5','RUSTSEC-2026-0371'): (
-        '2026-10-17T15:30:02.407875527Z',
+        '2026-10-17T15:30:02.407875Z',
         'Standalone crate retired; transitive via zbus 5; track migration to zbus 6.'),
     ('crates.io','zvariant','5.15.1','RUSTSEC-2026-0370'): (
-        '2026-10-17T15:30:02.390032532Z',
+        '2026-10-17T15:30:02.390032Z',
         'Standalone crate retired; transitive via zbus 5; track migration to zbus 6.'),
     ('crates.io','zvariant_derive','5.15.1','RUSTSEC-2026-0372'): (
-        '2026-10-17T15:30:02.394812511Z',
+        '2026-10-17T15:30:02.394812Z',
         'Standalone crate retired; transitive via zbus 5; track migration to zbus 6.'),
 }
 def classify(row,item,today):
