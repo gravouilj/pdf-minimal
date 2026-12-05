@@ -1,4 +1,6 @@
-# PDF Minimal 1.0.0 — candidate source map
+# PDF Minimal 1.0.0 — historical, superseded candidate source map
+
+> **Do not distribute the recorded Pillow 12.3.0 candidates.** This is historical evidence only. The next candidate requires Pillow 13.0.0 and CPython 3.15.2. Replace the exact hashes, commits and source references after new builds; do not reuse old installer or archive hashes.
 
 This map records the exact **reviewed candidates**, not a released product or a certification of license compliance. The two tested candidate installers are attached to the unpublished release draft; no public installer is available yet. Preserve matching source and notices for each final binary and update this map if any binary is rebuilt. Do not publish raw build receipts or local reports.
 

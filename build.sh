@@ -10,12 +10,18 @@ python3 - "$(cargo --version)" <<'PY'
 import re,sys
 m=re.search(r'cargo (\d+)\.(\d+)',sys.argv[1]); assert m and tuple(map(int,m.groups())) >= (1,94), 'Update Cargo: rustup update stable'
 PY
+python3 -c 'import sys; assert sys.version_info[:3] == (3,15,2), "Use the reviewed CPython 3.15.2 build"'
 echo '[1/6] Installing local build tools…'
 python3 -m venv --clear .venv-build
 mkdir -p release-local/audit
-.venv-build/bin/python -m pip install --report release-local/audit/pip-install-report.json -r engine/requirements.txt -r engine/build-requirements.txt
+.venv-build/bin/python -m pip install --only-binary=:all: --report release-local/audit/pip-install-report.json -r engine/requirements.txt -r engine/build-requirements.txt
 [[ -f package-lock.json && -f src-tauri/Cargo.lock ]] || { echo 'Dependency lockfiles missing.'; exit 1; }
 npm ci --no-audit --no-fund
+.venv-build/bin/python -m pip check
+.venv-build/bin/python scripts/audit-dependencies.py
+npm audit --audit-level=high
+npm test
+.venv-build/bin/python tests/image_formats.py
 echo '[2/6] Building standalone engine (Python and Ghostscript)…'
 .venv-build/bin/python scripts/stage_runtime.py
 echo '[3/6] Testing relocated engine…'

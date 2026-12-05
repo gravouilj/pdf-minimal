@@ -1,20 +1,25 @@
 name: Validate retained 1.0.0 release
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/validate-retained-release.yml'
+    inputs:
+      build_run_id:
+        description: 'Successful Windows candidate build run ID (new draft)'
+        required: true
+        type: string
 permissions:
   contents: read
   actions: read
 jobs:
   sources:
+    # GitHub hides drafts from read-only tokens. No mutation commands are used.
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           persist-credentials: false
       - name: Download exact existing release assets
         env:
@@ -22,10 +27,15 @@ jobs:
         run: |
           set -euo pipefail
           test "$(gh release view v1.0.0 --json isDraft --jq .isDraft)" = true
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name=="v1.0.0" and .draft)' > "$RUNNER_TEMP/draft.json"
+          test -s "$RUNNER_TEMP/draft.json"
           gh release download v1.0.0 --pattern '*.zip' --pattern '*.dmg' --pattern '*.exe' --dir "$RUNNER_TEMP/retained"
       - name: Verify source indexes and exact Pillow wheel SBOMs
-        run: python3 scripts/inspect-retained-release.py "$RUNNER_TEMP/retained"
+        run: python3 scripts/inspect-retained-release.py "$RUNNER_TEMP/retained" "$RUNNER_TEMP/draft.json"
   windows:
+    permissions:
+      contents: write
+      actions: read
     runs-on: windows-2025
     timeout-minutes: 20
     env:
@@ -38,14 +48,22 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
         run: |
           $ErrorActionPreference = 'Stop'
+          if ($env:BUILD_RUN_ID -notmatch '^[0-9]+$') { throw 'Invalid original build run ID' }
+          $run = gh run view $env:BUILD_RUN_ID --json conclusion,headSha,workflowName | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $run.conclusion -ne 'success' -or $run.workflowName -ne 'Windows x64 candidate') { throw 'Expected a successful candidate build' }
+          $run | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $env:RUNNER_TEMP 'original-run.json')
           $draft = gh release view v1.0.0 --json isDraft --jq .isDraft
           if ($LASTEXITCODE -ne 0 -or $draft -ne 'true') { throw 'Expected existing draft' }
+          $release = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name=="v1.0.0" and .draft)' | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or -not $release.draft) { throw 'Draft metadata unavailable' }
+          $release | ConvertTo-Json -Depth 20 | Set-Content -Encoding utf8 (Join-Path $env:RUNNER_TEMP 'draft.json')
           $dir = Join-Path $env:RUNNER_TEMP 'retained'
           gh release download v1.0.0 --pattern PDF-Minimal-1.0.0-Windows-x64.exe --dir "$dir"
           if ($LASTEXITCODE -ne 0) { throw 'Draft download failed' }
-          gh run download 47535154298 --name PDF-Minimal-Windows-x64-review --dir (Join-Path $env:RUNNER_TEMP 'original-evidence')
+          gh run download $env:BUILD_RUN_ID --name PDF-Minimal-Windows-x64-review --dir (Join-Path $env:RUNNER_TEMP 'original-evidence')
           if ($LASTEXITCODE -ne 0) { throw 'Original build evidence unavailable' }
       - name: Verify exact downloaded installer and install on fresh runner
         shell: pwsh
@@ -53,15 +71,18 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $exe = Join-Path $env:RUNNER_TEMP 'retained\PDF-Minimal-1.0.0-Windows-x64.exe'
           $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($hash -ne 'b85d88a2ae1f60667f4a4fcc11de1ab25462366e69a152986a3a681aa8b9d9fb' -or (Get-Item -LiteralPath $exe).Length -ne 38719855) { throw 'Retained EXE mismatch' }
+          $release = Get-Content -Raw (Join-Path $env:RUNNER_TEMP 'draft.json') | ConvertFrom-Json
+          $asset = @($release.assets | Where-Object { $_.name -eq (Split-Path $exe -Leaf) })
+          if ($asset.Count -ne 1 -or $asset[0].state -ne 'uploaded' -or $asset[0].digest -ne "sha256:$hash" -or $asset[0].size -ne (Get-Item -LiteralPath $exe).Length) { throw 'Retained EXE mismatch' }
+          $files = @(Get-ChildItem (Join-Path $env:RUNNER_TEMP 'original-evidence') -Recurse -File -Filter inventory.json)
+          if ($files.Count -ne 1) { throw 'Expected one original inventory' }
+          $inventory = Get-Content -LiteralPath $files[0].FullName -Raw | ConvertFrom-Json
+          $run = Get-Content -Raw (Join-Path $env:RUNNER_TEMP 'original-run.json') | ConvertFrom-Json
+          if (-not $inventory.git_clean -or $inventory.candidate.sha256 -ne $hash -or $inventory.git_commit -ne $run.headSha -or $inventory.manifest.python -notmatch '^3\.15\.2\s' -or $inventory.manifest.python_packages -notcontains 'pillow==13.0.0') { throw 'Build evidence differs or uses superseded dependencies' }
           $install = Join-Path $env:RUNNER_TEMP 'pdfminimal-fresh-install'
           if (Test-Path -LiteralPath $install) { throw 'Unexpected previous install' }
           $p = Start-Process -FilePath $exe -ArgumentList "/S /D=$install" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Install failed ($($p.ExitCode))" }
-          $files = @(Get-ChildItem (Join-Path $env:RUNNER_TEMP 'original-evidence') -Recurse -File -Filter inventory.json)
-          if ($files.Count -ne 1) { throw 'Expected one original inventory' }
-          $inventory = Get-Content -LiteralPath $files[0].FullName -Raw | ConvertFrom-Json
-          if (-not $inventory.git_clean -or $inventory.candidate.sha256 -ne $hash -or $inventory.git_commit -ne '077765e8c6dc3b814f5b65558d0c136b2b9feaf2') { throw 'Build evidence differs' }
           $runtime = Join-Path $install 'runtime'
           foreach ($item in $inventory.runtime_files) {
             $path = Join-Path $runtime $item.path
@@ -96,11 +117,11 @@ jobs:
           }
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.13'
+          python-version: '3.15.2'
       - name: Prepare test harness only
         shell: pwsh
         run: |
-          python -m pip install pypdf==7.2.0 Pillow==12.3.0
+          python -m pip install --only-binary=:all: -r engine/requirements.txt
           if ($LASTEXITCODE -ne 0) { throw 'Test harness setup failed' }
       - name: Test relocated installed engine with no external engine in PATH
         shell: pwsh
