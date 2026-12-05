@@ -1,0 +1,84 @@
+# PDF Minimal 1.0.0 — candidate source map
+
+This map records the exact **reviewed candidates**, not a released product or a certification of license compliance. No installer is available through this page. Preserve matching source and notices for each final binary and update this map if any binary is rebuilt. Do not publish raw build receipts or local reports.
+
+## Application source and build provenance
+
+| Candidate | Exact source revision | Recorded installer size (bytes) | Recorded SHA-256 |
+| --- | --- | ---: | --- |
+| macOS ARM64 | [Source tree](https://github.com/gravouilj/pdf-minimal/tree/68c4d9de0380f0bfc3597b81b15ebfefc6a03cdb) · [ZIP](https://github.com/gravouilj/pdf-minimal/archive/68c4d9de0380f0bfc3597b81b15ebfefc6a03cdb.zip) | 45273754 | `48e9567587f5331f3dca71927cb8929f2bb0689b6609ed53bfa2ba0c06221791` |
+| Windows x64 | [Source tree](https://github.com/gravouilj/pdf-minimal/tree/49fd067201f067cd930adf11e4c3faf90233c8f7) · [ZIP](https://github.com/gravouilj/pdf-minimal/archive/49fd067201f067cd930adf11e4c3faf90233c8f7.zip) | 38721095 | `ee20bdab987a0ee1757e42766155b87c6e172d7bd243fe89369f6f4ab6ada1d8` |
+
+Both inventories record clean Git builds. The [Windows CI run](https://github.com/gravouilj/pdf-minimal/actions/runs/47532493990) succeeded, including installation, installed runtime hash checks and engine smoke tests; its installer was not retained. The macOS candidate was built locally. The two build commits differ in packaging/evidence procedures; the release must identify each actual source commit independently of the shared release tag. The exact source trees include build scripts, npm and Cargo locks. Review the licenses and source availability of dependencies listed in those locks; do not treat the locks as a complete third-party notice set.
+
+## Ghostscript and Homebrew inputs
+
+Both platforms use Ghostscript 10.08.0. Windows uses the official upstream installer payload, with [same-version upstream source](https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10080/ghostpdl-10.08.0.tar.xz) SHA-256 `94943e3c4adb7115d132b3c28b913672f2e62e6a9d802f7e754e716b1634174a`. The Windows build verifies and copies upstream LICENSE and doc/COPYING. Review upstream build inputs, bundled fonts, embedded dependencies and Windows redistribution terms.
+
+The macOS report records 21 installed formula snapshots and 30 verified literal archive, patch and resource inputs. The local review ZIP contains 113 entries, including recipes and notices; its reported SHA-256 is `cd21ebfa2d5c19b1220d6749196f6bfdeae02ed91ec0b1e49ecaf155cc3d96c1`. It is not published. Some inputs are test-only resources, not necessarily redistributed runtime data. The list records the actual verified files, not proof that all inputs or build options have been captured.
+
+| Formula | Source or resource | Recorded SHA-256 |
+| --- | --- | --- |
+| brotli-1.2.1 | [v1.2.1.tar.gz](https://github.com/google/brotli/archive/refs/tags/v1.2.1.tar.gz) | `98d35d11a78dc453aebb7d10c3748f3f73ff78c8267c0dc697b8631f67bf7e8f` |
+| fontconfig-2.18.4 | [fontconfig-2.18.4.tar.gz](https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/2.18.4/fontconfig-2.18.4.tar.gz) | `cecf4125622ed674d5630b6deaeff43e3695afe197bdcc560363a1820d858112` |
+| freetype-2.15.0 | [freetype-2.15.0.tar.xz](https://downloads.sourceforge.net/project/freetype/freetype2/2.15.0/freetype-2.15.0.tar.xz) | `93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5` |
+| gettext-1.0 | [gettext-1.0.tar.gz](https://ftpmirror.gnu.org/gnu/gettext/gettext-1.0.tar.gz) | `85d99b79c981a404874c02e0342176cf75c7698e2b51fe41031cf6526d974f1a` |
+| ghostscript-10.08.0 | [ghostpdl-10.08.0.tar.xz](https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10080/ghostpdl-10.08.0.tar.xz) | `94943e3c4adb7115d132b3c28b913672f2e62e6a9d802f7e754e716b1634174a` |
+| ghostscript-10.08.0 | [ghostscript-fonts-std-8.11.tar.gz](https://downloads.sourceforge.net/project/gs-fonts/gs-fonts/8.11%20%28base%2035%2C%20GPL%29/ghostscript-fonts-std-8.11.tar.gz) | `0eb6f356119f2e49b2563210852e17f57f9dcc5755f350a69a46a0d641a0c401` |
+| giflib-6.1.3 | [giflib-6.1.3.tar.gz](https://downloads.sourceforge.net/project/giflib/giflib-6.x/giflib-6.1.3.tar.gz) | `b65b66b99f0424b93525f987386f22fc5efb9da2bfc92ad4a532249aaffbab0e` |
+| jbig2dec-0.20 | [jbig2dec-0.20.tar.gz](https://github.com/ArtifexSoftware/jbig2dec/releases/download/0.20/jbig2dec-0.20.tar.gz) | `7b63ff6470289547e7a3a0f145cb8ea6c2afffdd65645b7d87d3b7febc96fb3a` |
+| jbig2dec-0.20 | [testJBIG2.jb2](https://github.com/apache/tika/raw/master/tika-parsers/src/test/resources/test-documents/testJBIG2.jb2) | `40764aed6c185f1f82123f9e09de8e4d61120e35d2b5c6ede082123749c22d91` |
+| jpeg-turbo-3.2.1 | [libjpeg-turbo-3.2.1.tar.gz](https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.1/libjpeg-turbo-3.2.1.tar.gz) | `c27ad72a68da151177929aa969ae773a2da5ac2af9ce946079314fdac8cece7f` |
+| leptonica-1.87.0 | [leptonica-1.87.0.tar.gz](https://github.com/DanBloomberg/leptonica/releases/download/1.87.0/leptonica-1.87.0.tar.gz) | `c73363397f96eb1295602bf44d708a994ad42046c791bf03ea0505d829bdb6a7` |
+| libarchive-3.8.11 | [libarchive-3.8.11.tar.xz](https://www.libarchive.org/downloads/libarchive-3.8.11.tar.xz) | `a3dc0872b1b39da34dc18ef1b944f0f11ffd37425d70ae04be679279f1cf43d2` |
+| libb2-0.98.1 | [libb2-0.98.1.tar.gz](https://github.com/BLAKE2/libb2/releases/download/v0.98.1/libb2-0.98.1.tar.gz) | `53626fddce753c454a3fea581cbbc7fe9bbcf0bc70416d48fdbbf5d87ef6c72e` |
+| libb2-0.98.1 | [configure-big_sur.diff](https://raw.githubusercontent.com/Homebrew/formula-patches/03cf8088210822aa2c1ab544ed58ea04c897d9c4/libtool/configure-big_sur.diff) | `35acd6aebc19843f1a2b3a63e880baceb0f5278ab1ace661e57a502d9d78c93c` |
+| libidn-1.44 | [libidn-1.44.tar.gz](https://ftpmirror.gnu.org/gnu/libidn/libidn-1.44.tar.gz) | `499608bab3a65650a0ea52888c13a8deebe3f71408e319acd9ec52e02eb13959` |
+| libpng-1.6.59 | [libpng-1.6.59.tar.xz](https://downloads.sourceforge.net/project/libpng/libpng16/1.6.59/libpng-1.6.59.tar.xz) | `d80dd2a38a37f803cb9b6ac7b14bd6e74ddc3b654780a8380bdf93523fdb4389` |
+| libpng-1.6.59 | [pngtest.png](https://src.fedoraproject.org/rpms/libpng/raw/49e9a06ca115aaa911dd3419ee79c1870d1428fb/f/pngtest.png) | `f925a657a5343cfb724414c01e87afd4d60b1f82a46edc0e11f016a126f84064` |
+| libtiff-4.7.2 | [tiff-4.7.2.tar.gz](https://download.osgeo.org/libtiff/tiff-4.7.2.tar.gz) | `672bd7d10aee4606171afb864f3570b83340f6a33e2c186dc0512f7145ffdf6a` |
+| little-cms2-2.20 | [lcms2-2.20.tar.gz](https://downloads.sourceforge.net/project/lcms/lcms/2.20/lcms2-2.20.tar.gz) | `18ff5504fa9cc8a2b1f3591180d90ead16c8a2ea78e530523b46eab70e1ca6b9` |
+| lz4-1.11.1 | [v1.11.1.tar.gz](https://github.com/lz4/lz4/archive/refs/tags/v1.11.1.tar.gz) | `683fed08a844ad012196381e40badf80c0bbe4962959761416d41c9e67d77ec7` |
+| openjpeg-2.5.4_1 | [v2.5.4.tar.gz](https://github.com/uclouvain/openjpeg/archive/refs/tags/v2.5.4.tar.gz) | `a695fbe19c0165f295a8531b1e4e855cd94d0875d2f88ec4b61080677e27188a` |
+| openjpeg-2.5.4_1 | [91d08b11a72764f6d199f32fa0c1b1abd4edc2ad.patch](https://github.com/uclouvain/openjpeg/commit/91d08b11a72764f6d199f32fa0c1b1abd4edc2ad.patch?full_index=1) | `40648d63bfbb0f6c3a41cb9425ac48c396772c3527fff4b2979b07f42aaea6b8` |
+| openjpeg-2.5.4_1 | [839936aa33eb8899bbbd80fda02796bb65068951.patch](https://github.com/uclouvain/openjpeg/commit/839936aa33eb8899bbbd80fda02796bb65068951.patch?full_index=1) | `d06af7a5e1681bb602e71bc1724718ff07f49aace9d841164658d72b1cfe7d5d` |
+| tesseract-5.5.5 | [5.5.5.tar.gz](https://github.com/tesseract-ocr/tesseract/archive/refs/tags/5.5.5.tar.gz) | `b02cf6f37cfc95be5bf7e4b2d39e51997b1ac41f7beb4e2bd16777bb67561c79` |
+| tesseract-5.5.5 | [eng.traineddata](https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/eng.traineddata) | `7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2` |
+| tesseract-5.5.5 | [osd.traineddata](https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/osd.traineddata) | `9cf5d576fcc47564f11265841e5ca839001e7e6f38ff7f7aacf46d15a96b00ff` |
+| tesseract-5.5.5 | [eurotext.tif](https://raw.githubusercontent.com/tesseract-ocr/test/6dd816cdaf3e76153271daf773e562e24c928bf5/testing/eurotext.tif) | `7b9bd14aba7d5e30df686fbb6f71782a97f48f81b32dc201a1b75afe6de747d6` |
+| webp-1.6.0 | [libwebp-1.6.0.tar.gz](https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0.tar.gz) | `e4ab7009bf0629fd11982d4c2aa83964cf244cffba7347ecd39019a9e38c4564` |
+| xz-5.8.4 | [xz-5.8.4.tar.gz](https://github.com/tukaani-project/xz/releases/download/v5.8.4/xz-5.8.4.tar.gz) | `0014c7886930454fe8bd4228665b51af55eeae560ea135c9c4cd33f55b2591d9` |
+| zstd-1.6.0 | [v1.6.0.tar.gz](https://github.com/meta/zstd/archive/refs/tags/v1.6.0.tar.gz) | `289bb207935e5b4f241239f9832e665fa6b9636c3f87f479e125371e13842b8e` |
+
+The additional [Leptonica notice](third-party-notices/leptonica-1.87.0.txt) is the upstream notice tied to the exact 1.87.0 archive, preserved verbatim.
+
+## Python and packaged worker
+
+CPython: macOS [3.15.2 upstream source](https://github.com/python/cpython/tree/v3.15.2); Windows [3.13.17 upstream source](https://github.com/python/cpython/tree/v3.13.17). These upstream tags are starting points, not proof of the exact distribution build configuration. CPython notices are inventoried on both platforms. Review its bundled native libraries and platform-specific build/distribution terms.
+
+The installed Python package versions include build-time tools and are not a claim that every package is redistributed.
+
+| Package | macOS | Windows |
+| --- | --- | --- |
+| altgraph | [0.17.5](https://pypi.org/project/altgraph/0.17.5/#files) | [0.17.5](https://pypi.org/project/altgraph/0.17.5/#files) |
+| macholib | [1.16.4](https://pypi.org/project/macholib/1.16.4/#files) | — |
+| packaging | [26.4](https://pypi.org/project/packaging/26.4/#files) | [26.4](https://pypi.org/project/packaging/26.4/#files) |
+| pefile | — | [2024.8.26](https://pypi.org/project/pefile/2024.8.26/#files) |
+| pillow | [12.3.0](https://pypi.org/project/pillow/12.3.0/#files) | [12.3.0](https://pypi.org/project/pillow/12.3.0/#files) |
+| pyinstaller | [6.22.3](https://pypi.org/project/pyinstaller/6.22.3/#files) | [6.22.3](https://pypi.org/project/pyinstaller/6.22.3/#files) |
+| pyinstaller-hooks-contrib | [2026.10](https://pypi.org/project/pyinstaller-hooks-contrib/2026.10/#files) | [2026.10](https://pypi.org/project/pyinstaller-hooks-contrib/2026.10/#files) |
+| pypdf | [7.2.0](https://pypi.org/project/pypdf/7.2.0/#files) | [7.2.0](https://pypi.org/project/pypdf/7.2.0/#files) |
+| pywin32-ctypes | — | [0.2.3](https://pypi.org/project/pywin32-ctypes/0.2.3/#files) |
+| setuptools | [84.2.1](https://pypi.org/project/setuptools/84.2.1/#files) | [84.2.1](https://pypi.org/project/setuptools/84.2.1/#files) |
+
+The PyPI release pages identify version-specific artifacts and source distributions. Exact wheel hashes are retained in the private build inventories. They do not establish native code provenance by themselves. In particular, see [Pillow 12.3.0 source](https://github.com/python-pillow/Pillow/tree/12.3.0), [wheel build instructions](https://github.com/python-pillow/Pillow/blob/12.3.0/wheels/README.md), [wheel dependency notices](https://github.com/python-pillow/Pillow/tree/12.3.0/wheels/dependency_licenses) and [Windows build recipe](https://github.com/python-pillow/Pillow/blob/12.3.0/winbuild/build_prepare.py). The Pillow license files in the local build reports contain bundled-library notices; review the actual text against the native binary contents, including statically linked libraries. Do not assume Ghostscript's Homebrew library versions are the same as Pillow's wheel libraries.
+
+## Publication gates
+
+- Resolve the exact corresponding-source and notice obligations for the actual frozen worker, Pillow wheel build dependencies, CPython native components, Rust/JS dependencies, Ghostscript and fonts. Keep equivalent, durable source access alongside distributed binaries (AGPL section 6).
+- Confirm any LGPL replacement/relinking requirements and proprietary runtime redistribution conditions; review dependency security advisories.
+- Retain the actual final Windows installer and its matching source/notice evidence; test on a clean end-user Windows PC. Validate the final Mac installer on a separate clean target or supported test environment.
+- Explain that installers are not commercially signed/notarized, and Windows setup may require internet for WebView2. Do not claim untested OS/architecture compatibility.
+- Attach reviewed files and source references to the stable release only after approval. Keep the download catalogue generated from actual published assets.
+
+See [distribution](DISTRIBUTION.md), [release audit](RELEASE-AUDIT.md), [release process](RELEASE-PROCESS.md) and [AGPLv3](https://www.gnu.org/licenses/agpl-3.0.html).

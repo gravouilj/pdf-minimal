@@ -67,7 +67,7 @@ Payments take place on Stripe in your browser. No document information is passed
 | [Python](https://www.python.org/) | PDF worker runtime | PSF and other included notices |
 | [PyInstaller](https://pyinstaller.org/) | Standalone worker packaging | GPL-2.0 with exception; some Apache-2.0 files |
 
-The table is an overview, not a complete license manifest. Native codecs, bundled libraries, fonts, platform components and build dependencies require separate review. See [distribution requirements](DISTRIBUTION.md) and [release readiness audit](RELEASE-AUDIT.md).
+The table is an overview, not a complete license manifest. Native codecs, bundled libraries, fonts, platform components and build dependencies require separate review. See [distribution requirements](DISTRIBUTION.md), [release readiness audit](RELEASE-AUDIT.md) and the [1.0.0 candidate source map](SOURCES-1.0.0.md).
 
 ## Installation and source code
 
