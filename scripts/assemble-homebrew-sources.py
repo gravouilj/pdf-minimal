@@ -4,9 +4,8 @@ import hashlib
 import json
 import re
 import sys
-import tarfile
 import zipfile
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 def sha_file(path):
@@ -80,11 +79,18 @@ def main():
         add(verified(folder.joinpath(*parts), item['sha256'], item['bytes']), item['path'])
     if leptonica is None:
         raise ValueError('Leptonica source missing')
-    with tarfile.open(leptonica,'r:gz') as tar:
-        matches = [m for m in tar.getmembers() if m.isfile() and PurePosixPath(m.name).name=='leptonica-license.txt']
-        if len(matches) != 1 or not 0 < matches[0].size <= 1024*1024:
-            raise ValueError('Leptonica license missing or ambiguous')
-        license_text = tar.extractfile(matches[0]).read()
+    # For the exact verified 1.87.0 release, retain the upstream tag's
+    # original notice even if the release tarball uses a different filename.
+    # Do not silently substitute this notice for a different source version.
+    expected_archive = 'c73363397f96eb1295602bf44d708a994ad42046c791bf03ea0505d829bdb6a7'
+    if sha_file(leptonica) != expected_archive:
+        raise ValueError('Leptonica source changed; review its exact license before assembly')
+    notice = ROOT/'third-party-notices'/'leptonica-1.87.0.txt'
+    license_text = notice.read_bytes()
+    blob_hash = hashlib.sha1(b'blob '+str(len(license_text)).encode('ascii')+b'\x00'+license_text).hexdigest()
+    if blob_hash != '73d44c601c0746534128804c3fb0b93772897f82':
+        raise ValueError('Pinned upstream Leptonica notice differs')
+    print('Leptonica notice: verified upstream tag 1.87.0 (exact source archive pinned)')
     output = folder/(stem+'-homebrew-source-review.zip')
     if output.exists():
         raise FileExistsError('Review archive already exists; preserve or rename it')
