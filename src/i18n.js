@@ -15,6 +15,11 @@ export const languages = {
 };
 export const messages = {
   "fr": {
+    "customMode": "Personnalisée",
+    "customHint": "Réglez la résolution des images et, si souhaité, les couleurs.",
+    "customDpi": "Résolution des images",
+    "customGray": "Convertir en niveaux de gris",
+    "customNotice": "Les couleurs seront modifiées si cette option est activée. Seuls les fichiers plus petits sont enregistrés.",
     "targetMode": "Taille cible",
     "targetHint": "Essaie les trois profils, du plus léger au plus fort. La limite n’est pas garantie.",
     "targetAmount": "Taille maximale par PDF",
@@ -146,6 +151,11 @@ export const messages = {
     "updateDetails": "Confidentialité et fonctionnement"
   },
   "en": {
+    "customMode": "Custom",
+    "customHint": "Set image resolution and optionally convert colors.",
+    "customDpi": "Image resolution",
+    "customGray": "Convert to grayscale",
+    "customNotice": "Colors will change when enabled. Only smaller files are saved.",
     "targetMode": "Target size",
     "targetHint": "Tries the three presets, from lightest to strongest. The limit is not guaranteed.",
     "targetAmount": "Maximum size per PDF",
@@ -277,6 +287,11 @@ export const messages = {
     "updateDetails": "Privacy and how it works"
   },
   "es": {
+    "customMode": "Personalizada",
+    "customHint": "Ajusta la resolución de imágenes y, si lo deseas, los colores.",
+    "customDpi": "Resolución de imágenes",
+    "customGray": "Convertir a escala de grises",
+    "customNotice": "Los colores cambiarán al activar esta opción. Solo se guardan archivos más pequeños.",
     "targetMode": "Tamaño objetivo",
     "targetHint": "Prueba los tres perfiles, del más suave al más fuerte. No se garantiza el límite.",
     "targetAmount": "Tamaño máximo por PDF",
@@ -408,6 +423,11 @@ export const messages = {
     "updateDetails": "Privacidad y funcionamiento"
   },
   "de": {
+    "customMode": "Benutzerdefiniert",
+    "customHint": "Bildauflösung einstellen und optional Farben umwandeln.",
+    "customDpi": "Bildauflösung",
+    "customGray": "In Graustufen umwandeln",
+    "customNotice": "Bei Aktivierung ändern sich die Farben. Nur kleinere Dateien werden gespeichert.",
     "targetMode": "Zielgröße",
     "targetHint": "Testet die drei Profile von leicht bis stark. Das Limit ist nicht garantiert.",
     "targetAmount": "Maximale Größe pro PDF",
@@ -539,6 +559,11 @@ export const messages = {
     "updateDetails": "Datenschutz und Funktionsweise"
   },
   "it": {
+    "customMode": "Personalizzata",
+    "customHint": "Imposta la risoluzione delle immagini e, se vuoi, converti i colori.",
+    "customDpi": "Risoluzione immagini",
+    "customGray": "Converti in scala di grigi",
+    "customNotice": "I colori cambieranno se attivata. Vengono salvati solo i file più piccoli.",
     "targetMode": "Dimensione obiettivo",
     "targetHint": "Prova i tre profili, dal più leggero al più forte. Il limite non è garantito.",
     "targetAmount": "Dimensione massima per PDF",
@@ -670,6 +695,11 @@ export const messages = {
     "updateDetails": "Privacy e funzionamento"
   },
   "pt": {
+    "customMode": "Personalizada",
+    "customHint": "Defina a resolução das imagens e, se quiser, converta as cores.",
+    "customDpi": "Resolução das imagens",
+    "customGray": "Converter para tons de cinzento",
+    "customNotice": "As cores serão alteradas quando ativada. Só são guardados ficheiros menores.",
     "targetMode": "Tamanho pretendido",
     "targetHint": "Testa os três perfis, do mais leve ao mais forte. O limite não é garantido.",
     "targetAmount": "Tamanho máximo por PDF",
@@ -801,6 +831,11 @@ export const messages = {
     "updateDetails": "Privacidade e funcionamento"
   },
   "ja": {
+    "customMode": "カスタム",
+    "customHint": "画像の解像度を設定し、必要に応じて色を変換します。",
+    "customDpi": "画像の解像度",
+    "customGray": "グレースケールに変換",
+    "customNotice": "有効にすると色が変わります。小さくなったファイルのみ保存します。",
     "targetMode": "目標サイズ",
     "targetHint": "弱い圧縮から強い圧縮まで3つの設定を試します。上限は保証されません。",
     "targetAmount": "PDFごとの最大サイズ",
@@ -932,6 +967,11 @@ export const messages = {
     "updateDetails": "プライバシーと動作について"
   },
   "zh-Hans": {
+    "customMode": "自定义",
+    "customHint": "设置图像分辨率，并可选择转换颜色。",
+    "customDpi": "图像分辨率",
+    "customGray": "转换为灰度",
+    "customNotice": "启用后颜色将改变。仅保存体积更小的文件。",
     "targetMode": "目标大小",
     "targetHint": "从轻度到强力依次尝试三种预设，不保证达到上限。",
     "targetAmount": "每个 PDF 的最大大小",
@@ -1063,6 +1103,11 @@ export const messages = {
     "updateDetails": "隐私和工作方式"
   },
   "zh-Hant": {
+    "customMode": "自訂",
+    "customHint": "設定影像解析度，並可選擇轉換色彩。",
+    "customDpi": "影像解析度",
+    "customGray": "轉換為灰階",
+    "customNotice": "啟用後色彩將改變。僅儲存較小的檔案。",
     "targetMode": "目標大小",
     "targetHint": "從輕度到強力依次嘗試三種預設，不保證達到上限。",
     "targetAmount": "每個 PDF 的最大大小",
@@ -1194,6 +1239,11 @@ export const messages = {
     "updateDetails": "隱私與運作方式"
   },
   "ar": {
+    "customMode": "مخصص",
+    "customHint": "اضبط دقة الصور وحوّل الألوان اختياريًا.",
+    "customDpi": "دقة الصور",
+    "customGray": "التحويل إلى تدرج الرمادي",
+    "customNotice": "ستتغير الألوان عند التفعيل. تُحفظ الملفات الأصغر فقط.",
     "targetMode": "الحجم المستهدف",
     "targetHint": "يجرب الإعدادات الثلاثة من الضغط الخفيف إلى القوي. الحد غير مضمون.",
     "targetAmount": "الحجم الأقصى لكل PDF",
@@ -1325,6 +1375,11 @@ export const messages = {
     "updateDetails": "الخصوصية وطريقة العمل"
   },
   "hi": {
+    "customMode": "कस्टम",
+    "customHint": "छवि का रिज़ॉल्यूशन तय करें और चाहें तो रंग बदलें।",
+    "customDpi": "छवि रिज़ॉल्यूशन",
+    "customGray": "ग्रे स्केल में बदलें",
+    "customNotice": "सक्षम करने पर रंग बदलेंगे। केवल छोटी फ़ाइलें सहेजी जाती हैं।",
     "targetMode": "लक्ष्य आकार",
     "targetHint": "हल्के से अधिक संपीड़न तक तीन विकल्प आज़माता है। सीमा की गारंटी नहीं है।",
     "targetAmount": "प्रति PDF अधिकतम आकार",

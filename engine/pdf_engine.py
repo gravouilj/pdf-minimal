@@ -111,10 +111,37 @@ def profile(name):
     if name not in PROFILES: raise UserError('Niveau de compression invalide.')
     return PROFILES[name]
 
-def compress_file(p, out, level):
+CUSTOM_RESOLUTIONS=(72,96,150,200,300)
+
+def custom_settings(q):
+    if 'custom' not in q:
+        return None
+    c=q['custom']
+    if (not isinstance(c,dict) or set(c)!={'dpi','grayscale'}
+            or type(c['dpi']) is not int or c['dpi'] not in CUSTOM_RESOLUTIONS
+            or type(c['grayscale']) is not bool):
+        raise UserError('Paramètres de compression invalides.')
+    if 'target_bytes' in q:
+        raise UserError('Modes de compression incompatibles.')
+    return c
+
+def compression_args(level, custom=None):
+    if custom is None:
+        preset, _, _=profile(level)
+        return [f'-dPDFSETTINGS={preset}']
+    dpi=custom['dpi']
+    args=[]
+    for kind in ('Color','Gray'):
+        args.extend([f'-dDownsample{kind}Images=true',
+                     f'-d{kind}ImageResolution={dpi}',
+                     f'-d{kind}ImageDownsampleType=/Bicubic'])
+    if custom['grayscale']:
+        args.append('-sColorConversionStrategy=Gray')
+    return args
+
+def compress_file(p, out, level, custom=None):
     count=len(reader(p).pages)
-    preset, _, _=profile(level)
-    gs_run(['-sDEVICE=pdfwrite',f'-dPDFSETTINGS={preset}',f'-sOutputFile={out}', '-f',str(p)])
+    gs_run(['-sDEVICE=pdfwrite',*compression_args(level,custom),f'-sOutputFile={out}', '-f',str(p)])
     if not out.is_file() or len(reader(out, edit=False).pages)!=count: raise UserError('Le PDF généré n’a pas passé le contrôle du nombre de pages.')
 
 def target_size(q):
@@ -181,6 +208,7 @@ def compress_batch(q):
     level=q.get('level','recommended')
     profile(level)
     target=target_size(q)
+    custom=custom_settings(q)
     destination=q.get('destination')
     if not isinstance(destination,str):
         raise UserError('Destination invalide.')
@@ -198,6 +226,7 @@ def compress_batch(q):
             out=final/f'{i:04d}-{p.stem[:80]}-compressed.pdf'
             request={'op':'compress','paths':[str(p)],'destination':str(out),'level':level}
             if target is not None: request['target_bytes']=target
+            if custom is not None: request['custom']=custom
             result=run(request)
             row.update(status='saved' if result['saved'] else 'unchanged',
                        before=result['before'],bytes=result['bytes'])
@@ -278,8 +307,9 @@ def run(q):
         target_info={}
         if op=='compress':
             target=target_size(q)
+            custom=custom_settings(q)
             if target is None:
-                compress_file(inputs[0],candidate,q.get('level','recommended'))
+                compress_file(inputs[0],candidate,q.get('level','recommended'),custom)
                 best=candidate.stat().st_size
             else:
                 status,best,_=compress_to_target(inputs[0],candidate,target,before)
