@@ -4,7 +4,7 @@
 
 **Compress, merge, convert and remove PDF pages locally. Free, open source, unlimited. No uploads, no account, no subscription.**
 
-Developed by [Enjevenir](https://enjevenir.vercel.app/). PDF Minimal is a multilingual desktop application with 11 language variants. The macOS Apple Silicon preview has passed local functional testing, and the Windows x64 preview has passed automated build and engine tests. Final installers are pending distribution and installation review; Intel Mac remains untested. Only published installers are listed below.
+Developed by [Enjevenir](https://enjevenir.vercel.app/). PDF Minimal is a multilingual desktop application with 11 language variants. The macOS Apple Silicon candidate has passed local functional testing; Windows x64 has passed automated build, installation and engine tests. Check release notes for actual downloads and supported platforms. Intel Mac remains untested. Only published installers are listed below.
 
 ## Download PDF Minimal
 
@@ -75,4 +75,4 @@ The project aims to provide standalone installers; no development tools are need
 
 ## License
 
-[GNU AGPL v3](LICENSE). Third-party software, including Ghostscript, has its own licensing notices and corresponding source obligations. Public binary distribution is pending a complete license and source audit.
+[GNU AGPL v3](LICENSE). Third-party software, including Ghostscript, has its own licensing notices and corresponding source obligations. See the release notes and accompanying source/notice archives for platform-specific distribution information.
