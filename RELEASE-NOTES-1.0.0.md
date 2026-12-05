@@ -24,6 +24,8 @@ Exact application source: [macOS](https://github.com/gravouilj/pdf-minimal/tree/
 
 ## Sources and licenses
 
+This software is based in part on the work of the Independent JPEG Group and the FreeType Team.
+
 The platform-specific source archives contain the exact application source revision recorded for each installer, build inputs, notices and source references. Consult SOURCE-INDEX.json inside each archive and [the distribution documentation](https://github.com/gravouilj/pdf-minimal/blob/main/DISTRIBUTION.md). PDF Minimal is AGPL-3.0-only; third-party terms apply separately. See also the [supplemental third-party notices](https://github.com/gravouilj/pdf-minimal/tree/main/third-party-notices).
 
 **Draft status:** publication is pending final review of corresponding sources, licensing and independent installation tests. Do not publish until these conditions have been met. The draft must remain unpublished during the Windows upload.
