@@ -81,32 +81,6 @@ The table is an overview, not a complete license manifest. Native codecs, bundle
 
 The project aims to provide standalone installers; no development tools are needed by end users after installation. Windows setup may download Microsoft WebView2 if it is missing; PDF operations remain offline after installation. The initial 1.0.0 installers are not Apple-notarized or commercially signed. Follow the platform's security instructions only for a trusted download. See [build instructions](DEVELOPMENT.md), [distribution requirements](DISTRIBUTION.md) and [release process](RELEASE-PROCESS.md).
 
-## macOS first launch
-
-PDF Minimal is currently distributed without Apple notarization.
-
-Because of that, macOS may show a warning such as:
-
-> Apple could not verify “PDF Minimal” is free of malware that may harm your Mac or compromise your privacy.
-
-If this happens, you can still open the app:
-
-1. Try to open **PDF Minimal** once.
-2. When macOS blocks it, click **Done**.
-3. Open **System Settings** → **Privacy & Security**.
-4. Scroll to the **Security** section.
-5. Find the message about **PDF Minimal**.
-6. Click **Open Anyway**.
-7. Confirm by clicking **Open**.
-
-After this first authorization, the app should open normally.
-
-> This warning appears because the app is not yet notarized by Apple, not because macOS detected known malware.
-
-### Example on macOS
-
-![macOS Gatekeeper screen showing the “Open Anyway” button for PDF Minimal](docs/screenshots/macos-open-anyway.png)
-
 ## License
 
 [GNU AGPL v3](LICENSE). Third-party software, including Ghostscript, has its own licensing notices and corresponding source obligations. See the release notes and accompanying source/notice archives for platform-specific distribution information.
