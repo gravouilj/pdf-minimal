@@ -1,7 +1,5 @@
 # PDF Minimal 1.0.0
 
-> **UNPUBLISHED — historical candidate data below.** Old Pillow 12.3.0 installers are superseded. Replace checksums and source revisions with the newly tested Pillow 13.0.0 / CPython 3.15.2 candidates before publishing.
-
 Free, open-source, unlimited PDF tools for macOS Apple Silicon and Windows x64.
 
 - Compress, merge, convert and remove PDF pages locally.
@@ -19,10 +17,10 @@ If Gatekeeper blocks the Mac app on first launch, see the [illustrated macOS fir
 
 | Platform | SHA-256 |
 | --- | --- |
-| macOS ARM64 | `48e9567587f5331f3dca71927cb8929f2bb0689b6609ed53bfa2ba0c06221791` |
-| Windows x64 | `b85d88a2ae1f60667f4a4fcc11de1ab25462366e69a152986a3a681aa8b9d9fb` |
+| macOS ARM64 | `de2d5e87bbe38c25e579d457e140d3c42ef489373069d68e3e8bad9a7d4645ac` |
+| Windows x64 | `5000e037098e26c0b34a53aef426a07cc87a8cec8d7adc0e70dc31dbf9baf054` |
 
-Exact application source: [macOS](https://github.com/gravouilj/pdf-minimal/tree/68c4d9de0380f0bfc3597b81b15ebfefc6a03cdb) and [Windows](https://github.com/gravouilj/pdf-minimal/tree/077765e8c6dc3b814f5b65558d0c136b2b9feaf2). See [platform source map](https://github.com/gravouilj/pdf-minimal/blob/main/SOURCES-1.0.0.md) for all four uploaded file hashes. These are candidate records, pending release approval.
+Exact application source: [macOS](https://github.com/gravouilj/pdf-minimal/tree/090f08378b63c1d686628c899b7b5c24adc960bc) and [Windows](https://github.com/gravouilj/pdf-minimal/tree/c9af140e7020481c9241e70de930d157041b207c). See [platform source map](https://github.com/gravouilj/pdf-minimal/blob/main/SOURCES-1.0.0.md) for all four uploaded file hashes. Both retained installers passed independent hosted-runner installation, startup and PDF engine tests. The builds use Pillow 13.0.0, CPython 3.15.2 and Ghostscript 10.08.0. See the [validation run](https://github.com/gravouilj/pdf-minimal/actions/runs/47545626211).
 
 ## Sources and licenses
 
@@ -30,4 +28,4 @@ This software is based in part on the work of the Independent JPEG Group and the
 
 The platform-specific source archives contain the exact application source revision recorded for each installer, build inputs, notices and source references. Consult SOURCE-INDEX.json inside each archive and [the distribution documentation](https://github.com/gravouilj/pdf-minimal/blob/main/DISTRIBUTION.md). PDF Minimal is AGPL-3.0-only; third-party terms apply separately. See also the [supplemental third-party notices](https://github.com/gravouilj/pdf-minimal/tree/main/third-party-notices).
 
-**Draft status:** publication is pending final review of corresponding sources, licensing and independent installation tests. Do not publish until these conditions have been met. The draft must remain unpublished during the Windows upload.
+**Draft status:** technical validation is complete on hosted runners. Corresponding-source and redistribution conditions still require review; exclude all superseded installers and internal review assets before publication.
