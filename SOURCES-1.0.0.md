@@ -1,15 +1,15 @@
 # PDF Minimal 1.0.0 — candidate source map
 
-This map records the exact **reviewed candidates**, not a released product or a certification of license compliance. No installer is available through this page. Preserve matching source and notices for each final binary and update this map if any binary is rebuilt. Do not publish raw build receipts or local reports.
+This map records the exact **reviewed candidates**, not a released product or a certification of license compliance. The two tested candidate installers are attached to the unpublished release draft; no public installer is available yet. Preserve matching source and notices for each final binary and update this map if any binary is rebuilt. Do not publish raw build receipts or local reports.
 
 ## Application source and build provenance
 
 | Candidate | Exact source revision | Recorded installer size (bytes) | Recorded SHA-256 |
 | --- | --- | ---: | --- |
 | macOS ARM64 | [Source tree](https://github.com/gravouilj/pdf-minimal/tree/68c4d9de0380f0bfc3597b81b15ebfefc6a03cdb) · [ZIP](https://github.com/gravouilj/pdf-minimal/archive/68c4d9de0380f0bfc3597b81b15ebfefc6a03cdb.zip) | 45273754 | `48e9567587f5331f3dca71927cb8929f2bb0689b6609ed53bfa2ba0c06221791` |
-| Windows x64 | [Source tree](https://github.com/gravouilj/pdf-minimal/tree/49fd067201f067cd930adf11e4c3faf90233c8f7) · [ZIP](https://github.com/gravouilj/pdf-minimal/archive/49fd067201f067cd930adf11e4c3faf90233c8f7.zip) | 38721095 | `ee20bdab987a0ee1757e42766155b87c6e172d7bd243fe89369f6f4ab6ada1d8` |
+| Windows x64 | [Source tree](https://github.com/gravouilj/pdf-minimal/tree/077765e8c6dc3b814f5b65558d0c136b2b9feaf2) · [ZIP](https://github.com/gravouilj/pdf-minimal/archive/077765e8c6dc3b814f5b65558d0c136b2b9feaf2.zip) | 38719855 | `b85d88a2ae1f60667f4a4fcc11de1ab25462366e69a152986a3a681aa8b9d9fb` |
 
-Both inventories record clean Git builds. The [Windows CI run](https://github.com/gravouilj/pdf-minimal/actions/runs/47532493990) succeeded, including installation, installed runtime hash checks and engine smoke tests; its installer was not retained. The macOS candidate was built locally. The two build commits differ in packaging/evidence procedures; the release must identify each actual source commit independently of the shared release tag. The exact source trees include build scripts, npm and Cargo locks. Review the licenses and source availability of dependencies listed in those locks; do not treat the locks as a complete third-party notice set.
+Both inventories record clean Git builds. The [Windows CI run](https://github.com/gravouilj/pdf-minimal/actions/runs/47535154298) succeeded, including installation, installed runtime hash checks and engine smoke tests; its tested installer and source archive were retained in the unpublished v1.0.0 release draft. The macOS candidate was built locally. The two build commits differ in packaging/evidence procedures; the release must identify each actual source commit independently of the shared release tag. The exact source trees include build scripts, npm and Cargo locks. Review the licenses and source availability of dependencies listed in those locks; do not treat the locks as a complete third-party notice set.
 
 ## Ghostscript and Homebrew inputs
 
@@ -77,8 +77,21 @@ The PyPI release pages identify version-specific artifacts and source distributi
 
 - Resolve the exact corresponding-source and notice obligations for the actual frozen worker, Pillow wheel build dependencies, CPython native components, Rust/JS dependencies, Ghostscript and fonts. Keep equivalent, durable source access alongside distributed binaries (AGPL section 6).
 - Confirm any LGPL replacement/relinking requirements and proprietary runtime redistribution conditions; review dependency security advisories.
-- Retain the actual final Windows installer and its matching source/notice evidence; test on a clean end-user Windows PC. Validate the final Mac installer on a separate clean target or supported test environment.
+- The tested Windows installer and source/notice archive are retained in the draft; test that installer on a clean end-user Windows PC. Validate the final Mac installer on a separate clean target or supported test environment.
 - Explain that installers are not commercially signed/notarized, and Windows setup may require internet for WebView2. Do not claim untested OS/architecture compatibility.
 - Attach reviewed files and source references to the stable release only after approval. Keep the download catalogue generated from actual published assets.
 
 See [distribution](DISTRIBUTION.md), [release audit](RELEASE-AUDIT.md), [release process](RELEASE-PROCESS.md) and [AGPLv3](https://www.gnu.org/licenses/agpl-3.0.html).
+
+## Draft assets — checked against GitHub release metadata
+
+The following four files are present in draft v1.0.0. The digest column is the SHA-256 reported by GitHub for each uploaded asset; the Windows installer and source archive digests also match the successful delivery job's report. Neither the draft nor these hashes constitute approval for redistribution.
+
+| Asset | Bytes | SHA-256 |
+| --- | ---: | --- |
+| PDF-Minimal-1.0.0-macOS-arm64.dmg | 45273754 | `48e9567587f5331f3dca71927cb8929f2bb0689b6609ed53bfa2ba0c06221791` |
+| PDF-Minimal-1.0.0-Windows-x64.exe | 38719855 | `b85d88a2ae1f60667f4a4fcc11de1ab25462366e69a152986a3a681aa8b9d9fb` |
+| PDF-Minimal-1.0.0-macOS-arm64-sources.zip | 235432048 | `67d0d3da82058113a9db3d1e203d46e28d8bd933f80541bf3a577baa3e1e989a` |
+| PDF-Minimal-1.0.0-Windows-x64-sources.zip | 136636483 | `864843803b64e03c9582ae0eecd4dda3bb9eeaeba69dbcb49b009a0ace3759f7` |
+
+Each file has its matching .sha256 sidecar. The two platform-specific review JSON files are draft-only and must be removed after review, before publication. The Windows archive includes nine Python package source records, 253 Cargo package records and 20 npm package records. Its automatic notice collector did not find separate notices for alloc-stdlib 0.3.0, selectors 0.41.0, tauri-plugin 2.8.0, webview2-com 0.39.1, webview2-com-macros 0.8.1, webview2-com-sys 0.39.1, @rolldown/binding-win32-x64-msvc 1.3.4 and @tauri-apps/cli-win32-x64-msvc 2.13.0. This means the collector did not locate separate files, not that these packages have no license or that they are all redistributed at runtime. Review the exact package sources and actual distribution scope. Native Pillow/CPython dependencies and the Mac review report still require final review. No further build is required merely to correct documentation or supply accompanying notices.
