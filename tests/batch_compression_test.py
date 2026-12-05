@@ -88,4 +88,33 @@ class TargetTests(unittest.TestCase):
         for value in (None,True,0,-1,1.2,'2',10**12+1):
             with self.assertRaises(engine.UserError): engine.target_size({'target_bytes':value})
 
+class CustomTests(unittest.TestCase):
+    def test_native_options(self):
+        for dpi in engine.CUSTOM_RESOLUTIONS:
+            c=engine.custom_settings({'custom':{'dpi':dpi,'grayscale':True}})
+            args=engine.compression_args('recommended',c)
+            self.assertIn(f'-dColorImageResolution={dpi}',args)
+            self.assertIn(f'-dGrayImageResolution={dpi}',args)
+            self.assertIn('-sColorConversionStrategy=Gray',args)
+            self.assertNotIn('-dPDFSETTINGS=/ebook',args)
+        self.assertNotIn('-sColorConversionStrategy=Gray',engine.compression_args('light',{'dpi':150,'grayscale':False}))
+        self.assertEqual(engine.compression_args('recommended'),['-dPDFSETTINGS=/ebook'])
+
+    def test_invalid_and_conflicting_parameters(self):
+        for c in (None,{}, {'dpi':'72','grayscale':False},
+                  {'dpi':72,'grayscale':1},{'dpi':71,'grayscale':False},
+                  {'dpi':72,'grayscale':False,'flags':['-dNOSAFER']}):
+            with self.assertRaises(engine.UserError): engine.custom_settings({'custom':c})
+        with self.assertRaises(engine.UserError):
+            engine.custom_settings({'custom':{'dpi':72,'grayscale':True},'target_bytes':100})
+
+    def test_batch_forwards_custom_settings(self):
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/'source.pdf';p.write_bytes(b'original')
+            c={'dpi':72,'grayscale':True}
+            with patch.object(engine,'run',return_value={'saved':False,'before':8,'bytes':8}) as run:
+                engine.compress_batch({'paths':[str(p)],'destination':td,'custom':c})
+                self.assertEqual(run.call_args.args[0]['custom'],c)
+            self.assertEqual(list(Path(td).iterdir()),[p])
+
 if __name__=='__main__': unittest.main()

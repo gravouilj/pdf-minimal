@@ -28,6 +28,23 @@ with tempfile.TemporaryDirectory() as td:
         out=d/f'{lev}.pdf'; r=ok('compress',[p],destination=str(out),level=lev)
         if r['saved']: assert len(PdfReader(out).pages)==1 and out.stat().st_size<p.stat().st_size
         print(f'OK — compression {lev}: {r["bytes"]} bytes (original {r["before"]})')
+    # A colored image, then check downsampling and grayscale through pdfwrite.
+    color=d/'color.pdf'
+    rgb=Image.merge('RGB',(im.getchannel('R'),Image.new('L',im.size,30),Image.new('L',im.size,210)))
+    rgb.save(color,'PDF',quality=100,resolution=150)
+    color_hash=hashfile(color)
+    custom=d/'custom.pdf'
+    custom_result=ok('compress',[color],destination=str(custom),custom={'dpi':72,'grayscale':True})
+    assert custom_result['saved'] and len(PdfReader(custom).pages)==1
+    assert custom.stat().st_size<color.stat().st_size
+    embedded=list(PdfReader(custom).pages[0].images)
+    assert embedded and all(img.image.width<1800 and img.image.height<2400 for img in embedded)
+    assert all(img.image.convert('RGB').getpixel((0,0))[0]==img.image.convert('RGB').getpixel((0,0))[1]==img.image.convert('RGB').getpixel((0,0))[2] for img in embedded)
+    assert hashfile(color)==color_hash
+    invalid_custom=d/'invalid-custom.pdf'
+    assert not call('compress',[color],destination=str(invalid_custom),custom={'dpi':42,'grayscale':True})['ok']
+    assert not invalid_custom.exists()
+    print('OK — custom native resolution and grayscale, original preserved')
     target=d/'target.pdf'
     target_result=ok('compress',[p],destination=str(target),target_bytes=1000000)
     assert target_result['saved'] and target_result['target_status']=='met'
