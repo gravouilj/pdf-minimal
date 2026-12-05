@@ -34,6 +34,11 @@ def main():
         assert index['build_commit']==inv['git_commit'] and index['candidate']==inv['candidate']
         assert 'application-source.zip' in z.namelist()
         assert ('homebrew-sources.zip' if mac else 'ghostscript-source/ghostpdl-10.08.0.tar.xz') in z.namelist()
+        supplemental=index['supplemental_sources']['sources']
+        assert len(supplemental)==20 and len({row['path'] for row in supplemental})==20
+        for row in supplemental:
+            with z.open(row['path']) as f:
+                assert hashlib.file_digest(f,'sha256').hexdigest()==row['sha256']
         wheels=[p for p in index['python_packages'] if p['name'].lower()=='pillow']
         assert len(wheels)==1 and wheels[0]['version']=='13.0.0'
         print(json.dumps({

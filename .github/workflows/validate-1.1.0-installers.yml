@@ -1,4 +1,4 @@
-# Test and source review only. No installer upload, release write, signing secrets or deployment.
+# Retain exact review candidates only in a distinct unpublished 1.1.0 draft.
 name: 1.1.0 installer validation
 on:
   push:
@@ -7,8 +7,36 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: pdfminimal-1.1.0-retain
+  cancel-in-progress: false
 jobs:
+  prepare:
+    if: github.repository == 'gravouilj/pdf-minimal' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      release_id: ${{ steps.draft.outputs.release_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.15.2'
+      - name: Create or validate separate unpublished review draft
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/retain-1.1.0-review.py prepare
   macos:
+    needs: prepare
+    permissions:
+      contents: write
+    outputs:
+      installer_hash: ${{ steps.retain.outputs.installer_hash }}
+      source_hash: ${{ steps.retain.outputs.source_hash }}
     if: github.repository == 'gravouilj/pdf-minimal' && github.ref == 'refs/heads/main'
     runs-on: macos-15
     timeout-minutes: 100
@@ -88,7 +116,19 @@ jobs:
         run: .venv-build/bin/python scripts/summarize-source-review.py PDF-Minimal-1.1.0-macOS-arm64
       - name: Print validated candidate hash
         run: cat release-local/PDF-Minimal-1.1.0-macOS-arm64.dmg.sha256
+      - name: Retain verified files in unpublished review draft
+        id: retain
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_DRAFT_ID: ${{ needs.prepare.outputs.release_id }}
+        run: .venv-build/bin/python scripts/retain-1.1.0-review.py retain "$REVIEW_DRAFT_ID" PDF-Minimal-1.1.0-macOS-arm64
   windows:
+    needs: prepare
+    permissions:
+      contents: write
+    outputs:
+      installer_hash: ${{ steps.retain.outputs.installer_hash }}
+      source_hash: ${{ steps.retain.outputs.source_hash }}
     if: github.repository == 'gravouilj/pdf-minimal' && github.ref == 'refs/heads/main'
     runs-on: windows-2025
     timeout-minutes: 100
@@ -246,3 +286,33 @@ jobs:
       - name: Print validated candidate hash
         shell: pwsh
         run: Get-Content release-local/PDF-Minimal-1.1.0-Windows-x64.exe.sha256
+      - name: Retain verified files in unpublished review draft
+        id: retain
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_DRAFT_ID: ${{ needs.prepare.outputs.release_id }}
+        shell: pwsh
+        run: |
+          & .venv-build\Scripts\python.exe scripts/retain-1.1.0-review.py retain $env:REVIEW_DRAFT_ID PDF-Minimal-1.1.0-Windows-x64
+          if ($LASTEXITCODE -ne 0) { throw 'Draft retention failed; do not publish' }
+  verify:
+    needs: [prepare, macos, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.15.2'
+      - name: Verify all four retained assets and unpublished status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_DRAFT_ID: ${{ needs.prepare.outputs.release_id }}
+          MAC_INSTALLER_HASH: ${{ needs.macos.outputs.installer_hash }}
+          MAC_SOURCE_HASH: ${{ needs.macos.outputs.source_hash }}
+          WIN_INSTALLER_HASH: ${{ needs.windows.outputs.installer_hash }}
+          WIN_SOURCE_HASH: ${{ needs.windows.outputs.source_hash }}
+        run: python scripts/retain-1.1.0-review.py verify "$REVIEW_DRAFT_ID"
