@@ -23,3 +23,5 @@ html,body{height:100%;overflow:hidden}#app{height:100%;max-width:680px;display:f
 .target-size{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;margin:12px 0}.target-size input{width:100px;border:1px solid var(--border);background:var(--panel);color:inherit;border-radius:8px;padding:8px}
 
 .custom-settings{padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px}.custom-settings>label:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px}.custom-settings select{border:1px solid var(--border);border-radius:6px;padding:7px;background:var(--panel);color:inherit}
+
+.folder-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}.folder-controls button,.folder-controls .opt{font-size:13px}.folder-controls .opt{margin:0}

@@ -69,9 +69,20 @@ with tempfile.TemporaryDirectory() as td:
     assert all((d/batch['name']/name).is_file() for name in outputs)
     assert all(hashfile(x)==h for x,h in batch_sources.items())
     print('OK — batch compression, same-name outputs, partial failure, originals preserved')
-    target_batch=ok('compress_batch',[p,blank],destination=str(d),target_bytes=1000000)
+    folder=d/'folder-inputs';folder.mkdir()
+    sub=folder/'sub';sub.mkdir()
+    root_pdf=folder/'first.PDF';root_pdf.write_bytes(p.read_bytes())
+    nested_pdf=sub/'second.pdf';nested_pdf.write_bytes(blank.read_bytes())
+    (folder/'notes.txt').write_text('ignored',encoding='utf-8')
+    selected=ok('scan_pdfs',folder=str(folder))['paths']
+    assert selected==[str(root_pdf.resolve())]
+    selected=ok('scan_pdfs',folder=str(folder),recursive=True)['paths']
+    assert set(selected)=={str(root_pdf.resolve()),str(nested_pdf.resolve())}
+    target_batch=ok('compress_batch',selected,destination=str(d),target_bytes=1000000)
     assert [row['target_status'] for row in target_batch['results']]==['met','already']
     assert target_batch['saved_count']==1 and target_batch['unchanged_count']==1
+    assert hashfile(root_pdf)==hashfile(p) and hashfile(nested_pdf)==hashfile(blank)
+    print('OK — selected folders and explicit recursion with real batch compression')
     merged=d/'merge.pdf'; r=ok('merge',[blank,p],destination=str(merged),compress=False); assert r['pages']==3; print('OK — merge and page order')
     cut=d/'cut.pdf'; r=ok('remove_pages',[merged],destination=str(cut),remove=[1,3],compress=True,level='recommended'); assert r['pages']==1;print('OK — page removal and optional compression')
     converted=d/'images.pdf'; r=ok('images_to_pdf',[png,jpg],destination=str(converted),compress=True,level='recommended'); assert r['pages']==2;print('OK — images to PDF with compression')

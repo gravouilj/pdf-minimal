@@ -15,6 +15,9 @@ export const languages = {
 };
 export const messages = {
   "fr": {
+    "chooseFolder": "Choisir un dossier",
+    "includeSubfolders": "Inclure les sous-dossiers",
+    "folderEmpty": "Aucun PDF trouvé dans le dossier sélectionné.",
     "customMode": "Personnalisée",
     "customHint": "Réglez la résolution des images et, si souhaité, les couleurs.",
     "customDpi": "Résolution des images",
@@ -151,6 +154,9 @@ export const messages = {
     "updateDetails": "Confidentialité et fonctionnement"
   },
   "en": {
+    "chooseFolder": "Choose folder",
+    "includeSubfolders": "Include subfolders",
+    "folderEmpty": "No PDFs found in the selected folder.",
     "customMode": "Custom",
     "customHint": "Set image resolution and optionally convert colors.",
     "customDpi": "Image resolution",
@@ -287,6 +293,9 @@ export const messages = {
     "updateDetails": "Privacy and how it works"
   },
   "es": {
+    "chooseFolder": "Elegir carpeta",
+    "includeSubfolders": "Incluir subcarpetas",
+    "folderEmpty": "No se encontraron PDF en la carpeta seleccionada.",
     "customMode": "Personalizada",
     "customHint": "Ajusta la resolución de imágenes y, si lo deseas, los colores.",
     "customDpi": "Resolución de imágenes",
@@ -423,6 +432,9 @@ export const messages = {
     "updateDetails": "Privacidad y funcionamiento"
   },
   "de": {
+    "chooseFolder": "Ordner auswählen",
+    "includeSubfolders": "Unterordner einbeziehen",
+    "folderEmpty": "Keine PDFs im ausgewählten Ordner gefunden.",
     "customMode": "Benutzerdefiniert",
     "customHint": "Bildauflösung einstellen und optional Farben umwandeln.",
     "customDpi": "Bildauflösung",
@@ -559,6 +571,9 @@ export const messages = {
     "updateDetails": "Datenschutz und Funktionsweise"
   },
   "it": {
+    "chooseFolder": "Scegli cartella",
+    "includeSubfolders": "Includi sottocartelle",
+    "folderEmpty": "Nessun PDF trovato nella cartella selezionata.",
     "customMode": "Personalizzata",
     "customHint": "Imposta la risoluzione delle immagini e, se vuoi, converti i colori.",
     "customDpi": "Risoluzione immagini",
@@ -695,6 +710,9 @@ export const messages = {
     "updateDetails": "Privacy e funzionamento"
   },
   "pt": {
+    "chooseFolder": "Escolher pasta",
+    "includeSubfolders": "Incluir subpastas",
+    "folderEmpty": "Não foram encontrados PDFs na pasta selecionada.",
     "customMode": "Personalizada",
     "customHint": "Defina a resolução das imagens e, se quiser, converta as cores.",
     "customDpi": "Resolução das imagens",
@@ -831,6 +849,9 @@ export const messages = {
     "updateDetails": "Privacidade e funcionamento"
   },
   "ja": {
+    "chooseFolder": "フォルダーを選択",
+    "includeSubfolders": "サブフォルダーを含める",
+    "folderEmpty": "選択したフォルダーにPDFが見つかりませんでした。",
     "customMode": "カスタム",
     "customHint": "画像の解像度を設定し、必要に応じて色を変換します。",
     "customDpi": "画像の解像度",
@@ -967,6 +988,9 @@ export const messages = {
     "updateDetails": "プライバシーと動作について"
   },
   "zh-Hans": {
+    "chooseFolder": "选择文件夹",
+    "includeSubfolders": "包含子文件夹",
+    "folderEmpty": "所选文件夹中未找到 PDF。",
     "customMode": "自定义",
     "customHint": "设置图像分辨率，并可选择转换颜色。",
     "customDpi": "图像分辨率",
@@ -1103,6 +1127,9 @@ export const messages = {
     "updateDetails": "隐私和工作方式"
   },
   "zh-Hant": {
+    "chooseFolder": "選擇資料夾",
+    "includeSubfolders": "包含子資料夾",
+    "folderEmpty": "所選資料夾中未找到 PDF。",
     "customMode": "自訂",
     "customHint": "設定影像解析度，並可選擇轉換色彩。",
     "customDpi": "影像解析度",
@@ -1239,6 +1266,9 @@ export const messages = {
     "updateDetails": "隱私與運作方式"
   },
   "ar": {
+    "chooseFolder": "اختيار مجلد",
+    "includeSubfolders": "تضمين المجلدات الفرعية",
+    "folderEmpty": "لم يتم العثور على ملفات PDF في المجلد المحدد.",
     "customMode": "مخصص",
     "customHint": "اضبط دقة الصور وحوّل الألوان اختياريًا.",
     "customDpi": "دقة الصور",
@@ -1375,6 +1405,9 @@ export const messages = {
     "updateDetails": "الخصوصية وطريقة العمل"
   },
   "hi": {
+    "chooseFolder": "फ़ोल्डर चुनें",
+    "includeSubfolders": "सबफ़ोल्डर शामिल करें",
+    "folderEmpty": "चुने गए फ़ोल्डर में कोई PDF नहीं मिली।",
     "customMode": "कस्टम",
     "customHint": "छवि का रिज़ॉल्यूशन तय करें और चाहें तो रंग बदलें।",
     "customDpi": "छवि रिज़ॉल्यूशन",
