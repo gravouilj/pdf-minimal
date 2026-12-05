@@ -63,9 +63,40 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or $version -ne '10.08.0') { throw "Unexpected Ghostscript version: $version" }
           Write-Host "Extracted Ghostscript $version"
           "PDFMINIMAL_GS_SOURCE=$($gs.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Capture notices from matching Ghostscript source release
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP 'ghostpdl-10.08.0.tar.xz'
+          $url = 'https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10080/ghostpdl-10.08.0.tar.xz'
+          $expected = '94943e3c4adb7115d132b3c28b913672f2e62e6a9d802f7e754e716b1634174a'
+          curl.exe --fail --location --silent --show-error --connect-timeout 20 --max-time 180 --output "$archive" "$url"
+          if ($LASTEXITCODE -ne 0) { throw 'Ghostscript source download failed' }
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { throw 'Ghostscript source SHA-256 mismatch' }
+          $prefix = Split-Path (Split-Path $env:PDFMINIMAL_GS_SOURCE -Parent) -Parent
+          @'
+          import json, sys, tarfile
+          from pathlib import Path, PurePosixPath
+          archive, prefix, url, sha = sys.argv[1:]
+          prefix = Path(prefix)
+          with tarfile.open(archive, 'r:xz') as tar:
+              for relative, destination in [('LICENSE', 'LICENSE-upstream.txt'), ('doc/COPYING', 'COPYING-upstream.txt')]:
+                  entries = [m for m in tar.getmembers() if m.isfile() and '/'.join(PurePosixPath(m.name).parts[1:]) == relative]
+                  if len(entries) != 1 or not 0 < entries[0].size <= 1024*1024:
+                      raise RuntimeError('Missing or ambiguous source notice: '+relative)
+                  (prefix/destination).write_bytes(tar.extractfile(entries[0]).read())
+          (prefix/'NOTICE-source.json').write_text(json.dumps({'version':'10.08.0','source_url':url,'sha256':sha,'review':'Official same-version source archive; confirm complete corresponding source and bundled dependencies before distribution.'},indent=2)+'\n',encoding='utf-8')
+          print('Verified official source archive and copied upstream notices.')
+          '@ | python - "$archive" "$prefix" "$url" "$expected"
+          if ($LASTEXITCODE -ne 0) { throw 'Source notice extraction failed' }
       - name: Build and test candidate
         shell: pwsh
-        run: .\build-windows.ps1
+        run: |
+          .\build-windows.ps1
+          $changes = @(git status --porcelain)
+          if ($LASTEXITCODE -ne 0) { throw 'Git status failed' }
+          if ($changes.Count -gt 0) { $changes | Write-Host; throw 'Build modified tracked files or created unignored files; review provenance' }
       - name: Install candidate and verify installed runtime
         timeout-minutes: 10
         shell: pwsh

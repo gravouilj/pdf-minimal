@@ -40,3 +40,7 @@ After publishing or adding/removing a validated platform asset, run npm run sync
 
 ## 5. End-to-end update validation
 After first public release, install the previous genuine compatible version locally, enable/check updates manually, verify the offered version and exact installer URL, download in the browser, compare SHA-256, install manually and confirm version plus the four PDF tools. Repeat on Windows after its installer is validated. Do not publish a fake release. No automatic installation is performed.
+
+## Generated build files and Windows source notices
+
+Tauri regenerates platform-specific schemas during compilation. They are not source inputs and are ignored; the authoritative configuration remains in tauri.conf.json and capabilities. The Windows job fails if other tracked or unignored files change. The Windows job also retrieves the official same-version Ghostscript source archive with a pinned SHA-256 and copies its LICENSE and doc/COPYING to the staged runtime notices. This does not certify complete corresponding source; retain the exact archive and review the upstream build inputs and remaining third-party obligations before distribution.
