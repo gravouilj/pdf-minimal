@@ -25,4 +25,7 @@ with tempfile.TemporaryDirectory(prefix='pdfminimal-preflight-') as td:
     for k in ('PYTHONHOME','PYTHONPATH','GS_LIB','GS_OPTIONS','GS_FONTPATH','DYLD_LIBRARY_PATH','DYLD_FALLBACK_LIBRARY_PATH','LD_LIBRARY_PATH','LD_PRELOAD'):
         env.pop(k,None)
     subprocess.run([sys.executable,str(ROOT/'tests'/'image_formats.py')],env=env,check=True,timeout=180)
-    print('OK — native frozen worker and supported image formats, no bundled HEVC components')
+    if not env.get('PDFMINIMAL_BUNDLED_GS'):
+        raise RuntimeError('Approved Ghostscript required for native smoke tests')
+    subprocess.run([sys.executable,str(ROOT/'tests'/'smoke.py')],env=env,check=True,timeout=600)
+    print('OK — native frozen worker, actual Ghostscript smoke tests and no bundled HEVC components')

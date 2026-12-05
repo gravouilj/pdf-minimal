@@ -12,6 +12,7 @@ on:
       - 'src-tauri/src/**'
       - 'tests/batch_compression_test.py'
       - 'tests/smoke.py'
+      - 'scripts/preflight-freeze.py'
       - 'package-lock.json'
       - 'src-tauri/Cargo.lock'
   push:
@@ -23,6 +24,7 @@ on:
       - 'src-tauri/src/**'
       - 'tests/batch_compression_test.py'
       - 'tests/smoke.py'
+      - 'scripts/preflight-freeze.py'
       - 'package-lock.json'
       - 'src-tauri/Cargo.lock'
       - 'scripts/audit-dependencies.py'
@@ -72,5 +74,49 @@ jobs:
       - name: Check exact registry dependency versions against OSV
         run: python scripts/audit-dependencies.py
 
+      - name: Verify native macOS Ghostscript for smoke tests
+        if: runner.os == 'macOS'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          test "$(uname -m)" = arm64
+          command -v gs >/dev/null || brew install ghostscript
+          test "$(gs --version)" = 10.08.0
+          printf 'PDFMINIMAL_BUNDLED_GS=%s\n' "$(command -v gs)" >> "$GITHUB_ENV"
+      - name: Download and verify official Ghostscript AGPL 10.08.0
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = Join-Path $env:RUNNER_TEMP 'gs10080w64.exe'
+          Write-Host 'Downloading official Ghostscript installer'
+          curl.exe --fail --location --silent --show-error --connect-timeout 20 --max-time 180 --output "$installer" 'https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10080/gs10080w64.exe'
+          if ($LASTEXITCODE -ne 0) { throw 'Ghostscript download failed' }
+          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne '52a91b8bf09298788d7a57b9206127026c23eacd75405f0a131e26dc381dce50') { throw 'Ghostscript SHA-256 mismatch' }
+          Write-Host 'Ghostscript SHA-256 verified'
+      - name: Extract Ghostscript without running installer
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = Join-Path $env:RUNNER_TEMP 'gs10080w64.exe'
+          $extract = Join-Path $env:RUNNER_TEMP 'ghostscript-extracted'
+          $seven = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          if (-not (Test-Path -LiteralPath $seven -PathType Leaf)) { throw 'Expected 7-Zip executable not found' }
+          if (Test-Path -LiteralPath $extract) { throw 'Extraction folder already exists' }
+          New-Item -ItemType Directory -Path $extract | Out-Null
+          & $seven x "$installer" "-o$extract" -y -bso0 -bsp0
+          if ($LASTEXITCODE -ne 0) { throw 'Ghostscript archive extraction failed' }
+          $engines = @(Get-ChildItem -LiteralPath $extract -Recurse -File -Filter gswin64c.exe | Where-Object { $_.Directory.Name -eq 'bin' -and (Test-Path -LiteralPath (Join-Path $_.Directory.FullName 'gsdll64.dll') -PathType Leaf) })
+          if ($engines.Count -ne 1) { throw 'Expected exactly one Ghostscript CLI and DLL in extracted bin directory' }
+          $gs = $engines[0]
+          $version = (& $gs.FullName --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $version -ne '10.08.0') { throw "Unexpected Ghostscript version: $version" }
+          Write-Host "Extracted Ghostscript $version"
+          "PDFMINIMAL_BUNDLED_GS=$($gs.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "PDFMINIMAL_GS_ROOT=$(Split-Path (Split-Path $gs.FullName -Parent) -Parent)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Validate frozen native worker before building installers
         run: python scripts/preflight-freeze.py

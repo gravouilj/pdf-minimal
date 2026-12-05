@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Local document worker. JSON over stdin/stdout; no network or telemetry."""
-import base64, json, os, re, shutil, subprocess, sys, tempfile, warnings
+import base64, json, os, re, shutil, stat, subprocess, sys, tempfile, warnings
 from pathlib import Path
 from pypdf import PdfReader, PdfWriter
 from PIL import Image, ImageOps
@@ -200,6 +200,34 @@ def jpeg_pages(p, out_dir, level):
     if len(files)!=count: raise UserError('Toutes les pages n’ont pas pu être converties.')
     return files
 
+def scan_pdfs(q):
+    """List regular PDFs in the explicitly selected folder; never traverse links."""
+    folder=q.get('folder')
+    recursive=q.get('recursive',False)
+    if not isinstance(folder,str) or not folder or type(recursive) is not bool:
+        raise UserError('Sélectionnez un dossier.')
+    root=Path(folder).resolve(strict=True)
+    if not root.is_dir():
+        raise UserError('Sélectionnez un dossier.')
+    pending=[root]
+    files=[]
+    while pending:
+        directory=pending.pop()
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                info=entry.stat(follow_symlinks=False)
+                # Reparse points include Windows junctions. Do not follow them.
+                if stat.S_ISLNK(info.st_mode) or (
+                    getattr(info,'st_file_attributes',0) &
+                    getattr(stat,'FILE_ATTRIBUTE_REPARSE_POINT',0x400)):
+                    continue
+                path=Path(entry.path)
+                if stat.S_ISDIR(info.st_mode) and recursive:
+                    pending.append(path)
+                elif stat.S_ISREG(info.st_mode) and path.suffix.lower()=='.pdf':
+                    files.append(str(path))
+    return {'paths':sorted(files,key=lambda p:(p.casefold(),p))}
+
 def compress_batch(q):
     """Reuse the single-PDF operation, sequentially, with isolated output names."""
     paths=q.get('paths')
@@ -256,6 +284,7 @@ def compress_batch(q):
 
 def run(q):
     op=q.get('op')
+    if op=='scan_pdfs': return scan_pdfs(q)
     if op=='compress_batch': return compress_batch(q)
     if op=='status':
         try: gs_run(['--version']); ready=True

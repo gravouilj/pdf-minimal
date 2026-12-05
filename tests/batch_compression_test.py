@@ -117,4 +117,37 @@ class CustomTests(unittest.TestCase):
                 self.assertEqual(run.call_args.args[0]['custom'],c)
             self.assertEqual(list(Path(td).iterdir()),[p])
 
+class FolderTests(unittest.TestCase):
+    def test_explicit_recursion_and_regular_pdf_only(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)/'source';root.mkdir()
+            sub=root/'nested';sub.mkdir()
+            a=root/'a.PDF';a.write_bytes(b'a')
+            b=sub/'b.pdf';b.write_bytes(b'b')
+            (root/'ignore.txt').write_bytes(b'txt')
+            (root/'directory.pdf').mkdir()
+            self.assertEqual(engine.scan_pdfs({'folder':str(root)})['paths'],[str(a.resolve())])
+            self.assertEqual(set(engine.scan_pdfs({'folder':str(root),'recursive':True})['paths']),
+                             {str(a.resolve()),str(b.resolve())})
+            self.assertEqual(a.read_bytes(),b'a')
+            self.assertEqual(b.read_bytes(),b'b')
+
+    def test_skip_links_and_loops(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)/'source';root.mkdir()
+            outside=Path(td)/'outside';outside.mkdir()
+            p=outside/'secret.pdf';p.write_bytes(b'outside')
+            try:
+                (root/'outside').symlink_to(outside,target_is_directory=True)
+                (root/'loop').symlink_to(root,target_is_directory=True)
+                (root/'linked.pdf').symlink_to(p)
+            except OSError:
+                self.skipTest('Creating symlinks unavailable on this runner')
+            self.assertEqual(engine.scan_pdfs({'folder':str(root),'recursive':True})['paths'],[])
+
+    def test_invalid_recursion_type(self):
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(engine.UserError):
+                engine.scan_pdfs({'folder':td,'recursive':'true'})
+
 if __name__=='__main__': unittest.main()
