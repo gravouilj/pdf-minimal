@@ -12,6 +12,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
+from supplemental_sources import add_supplemental_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL = ROOT/'release-local'
@@ -209,12 +210,14 @@ def main():
             py=python_sources(z,manifest,temp)
             rust=rust_notices(z,target)
             npm=npm_notices(z)
+            supplemental=add_supplemental_sources(z,temp) if version=='1.1.0' else None
             index={'status':'DRAFT: source and notice review required before publication',
                    'version':version,'target':target,'build_commit':commit,
                    'candidate':inventory['candidate'],
                    'python_version':manifest['python'].split()[0],
                    'python_source':'https://github.com/python/cpython/tree/v'+manifest['python'].split()[0],
                    'python_packages':py,'rust_packages':rust,'npm_packages':npm,
+                   'supplemental_sources':supplemental,
                    'worker_native_filenames':worker['native_filenames'],
                    'local_codec_versions':worker['local_environment_codec_info'],
                    'pillow_wheel_build_sources':'https://github.com/python-pillow/Pillow/tree/13.0.0',

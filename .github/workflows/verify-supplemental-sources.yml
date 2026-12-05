@@ -1,0 +1,25 @@
+# Source validation only, independent of installer compilation.
+name: 1.1 supplemental source verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/supplemental_sources.py'
+      - '.github/workflows/verify-supplemental-sources.yml'
+      - 'third-party-notices/**'
+      - 'src-tauri/Cargo.lock'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.15.2'
+      - run: python scripts/supplemental_sources.py
