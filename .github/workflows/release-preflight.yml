@@ -1,6 +1,15 @@
 name: Release security preflight
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-preflight.yml'
+      - 'scripts/audit-dependencies.py'
+      - 'tests/audit_dependencies_test.py'
+      - 'engine/**'
+      - 'package-lock.json'
+      - 'src-tauri/Cargo.lock'
   push:
     branches: [main]
     paths:
@@ -9,6 +18,7 @@ on:
       - 'package-lock.json'
       - 'src-tauri/Cargo.lock'
       - 'scripts/audit-dependencies.py'
+      - 'tests/audit_dependencies_test.py'
 permissions:
   contents: read
 jobs:
@@ -47,6 +57,8 @@ jobs:
           npm run build
       - name: Check npm security advisories
         run: npm audit --audit-level=high
+      - name: Test fail-closed advisory classification
+        run: python tests/audit_dependencies_test.py
       - name: Check exact registry dependency versions against OSV
         run: python scripts/audit-dependencies.py
 
