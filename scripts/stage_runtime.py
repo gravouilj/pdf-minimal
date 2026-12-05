@@ -205,6 +205,14 @@ def main():
             if f.name.lower().startswith(('license','licence','copying','notice','copyright','authors')) and f.suffix.lower() not in ('.py','.pyc'):
                 p=Path(d.locate_file(f))
                 if p.is_file(): copy(p,NOTICES/'python'/name/f.name)
+    # Retain exact public Pillow wheel SBOMs alongside the bundled license text.
+    pillow_dist = md.distribution('Pillow')
+    for f in pillow_dist.files or []:
+        if '.dist-info/sboms/' in f.as_posix() and f.suffix == '.json':
+            p = Path(pillow_dist.locate_file(f))
+            if p.is_file() and p.stat().st_size <= 8*1024*1024:
+                json.loads(p.read_text(encoding='utf-8'))
+                copy(p,NOTICES/'python'/'Pillow'/'sboms'/f.name)
     manifest={'app':APP_VERSION,'os':platform.platform(),'arch':platform.machine(),'python':sys.version,'ghostscript':gs_version,'python_packages':run(sys.executable,'-m','pip','freeze').splitlines(),'pypi_artifacts':pip_artifact_evidence()}
     (NOTICES/'build-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     print('Runtime built.',flush=True)

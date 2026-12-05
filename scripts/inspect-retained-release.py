@@ -10,24 +10,29 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-EXPECTED = {
-  "PDF-Minimal-1.0.0-macOS-arm64-sources.zip": {
-    "bytes": 235432048,
-    "sha256": "67d0d3da82058113a9db3d1e203d46e28d8bd933f80541bf3a577baa3e1e989a"
-  },
-  "PDF-Minimal-1.0.0-macOS-arm64.dmg": {
-    "bytes": 45273754,
-    "sha256": "48e9567587f5331f3dca71927cb8929f2bb0689b6609ed53bfa2ba0c06221791"
-  },
-  "PDF-Minimal-1.0.0-Windows-x64-sources.zip": {
-    "bytes": 136636483,
-    "sha256": "864843803b64e03c9582ae0eecd4dda3bb9eeaeba69dbcb49b009a0ace3759f7"
-  },
-  "PDF-Minimal-1.0.0-Windows-x64.exe": {
-    "bytes": 38719855,
-    "sha256": "b85d88a2ae1f60667f4a4fcc11de1ab25462366e69a152986a3a681aa8b9d9fb"
-  }
+EXPECTED = {}
+REQUIRED = {
+    'PDF-Minimal-1.0.0-macOS-arm64.dmg',
+    'PDF-Minimal-1.0.0-Windows-x64.exe',
+    'PDF-Minimal-1.0.0-macOS-arm64-sources.zip',
+    'PDF-Minimal-1.0.0-Windows-x64-sources.zip',
 }
+
+def load_expected(metadata):
+    release=json.loads(metadata.read_text(encoding='utf-8-sig'))
+    if release['tag_name']!='v1.0.0' or release['draft'] is not True:
+        raise ValueError('Expected unpublished v1.0.0 draft')
+    for asset in release['assets']:
+        filename=asset['name']
+        if filename not in REQUIRED:
+            continue
+        sha=asset.get('digest','')
+        if filename in EXPECTED or asset['state']!='uploaded' or not re.fullmatch(r'sha256:[a-f0-9]{64}',sha):
+            raise ValueError('Invalid draft asset metadata')
+        EXPECTED[filename]={'bytes':asset['size'],'sha256':sha.removeprefix('sha256:')}
+    if set(EXPECTED)!=REQUIRED:
+        raise ValueError('Incomplete release asset set')
+
 def digest(p):
     with p.open('rb') as f:
         return hashlib.file_digest(f,'sha256').hexdigest()
@@ -66,9 +71,21 @@ def inspect_bundle(p):
             raise ValueError('Source index does not match retained installer')
         names=set(z.namelist())
         assert 'application-source.zip' in names
-        expected_commit='68c4d9de0380f0bfc3597b81b15ebfefc6a03cdb' if 'macOS' in filename else '077765e8c6dc3b814f5b65558d0c136b2b9feaf2'
-        if index['build_commit']!=expected_commit:
-            raise ValueError('Unexpected source commit')
+        if not re.fullmatch(r'[a-f0-9]{40}',index['build_commit']) or index['python_version']!='3.15.2':
+            raise ValueError('Invalid source commit or superseded CPython')
+        if not any(x['name'].lower()=='pillow' and x['version']=='13.0.0' for x in index['python_packages']):
+            raise ValueError('Superseded Pillow candidate')
+        # Check actual application source contents, not just the index declaration.
+        import io, subprocess
+        commit=index['build_commit']
+        subprocess.run(['git','merge-base','--is-ancestor',commit,'HEAD'],check=True)
+        with zipfile.ZipFile(io.BytesIO(z.read('application-source.zip'))) as application:
+            for path in ('engine/requirements.txt','engine/build-requirements.txt','package-lock.json','src-tauri/Cargo.lock','engine/pdf_engine.py'):
+                data=subprocess.check_output(['git','show',commit+':'+path],timeout=30)
+                if application.read(path)!=data:
+                    raise ValueError('Application source mismatch: '+path)
+            if b'Pillow==13.0.0' not in application.read('engine/requirements.txt'):
+                raise ValueError('Superseded source tree')
         print('Application source revision:',index['build_commit'],flush=True)
         py=index['python_packages']
         print('CPython:',index['python_version'],flush=True)
@@ -97,6 +114,7 @@ def inspect_bundle(p):
 
 def main():
     directory=Path(sys.argv[1])
+    load_expected(Path(sys.argv[2]))
     for filename in EXPECTED:
         if filename.endswith('.zip'):
             inspect_bundle(directory/filename)
