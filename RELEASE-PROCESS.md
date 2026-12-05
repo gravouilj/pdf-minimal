@@ -44,3 +44,6 @@ After first public release, install the previous genuine compatible version loca
 ## Generated build files and Windows source notices
 
 Tauri regenerates platform-specific schemas during compilation. They are not source inputs and are ignored; the authoritative configuration remains in tauri.conf.json and capabilities. The Windows job fails if other tracked or unignored files change. The Windows job also retrieves the official same-version Ghostscript source archive with a pinned SHA-256 and copies its LICENSE and doc/COPYING to the staged runtime notices. This does not certify complete corresponding source; retain the exact archive and review the upstream build inputs and remaining third-party obligations before distribution.
+
+### Assemble the verified macOS source review archive
+After collecting sources and verifying the worker, run `.venv-build/bin/python scripts/assemble-homebrew-sources.py PDF-Minimal-1.0.0-macOS-arm64`. It verifies each recorded recipe and source hash, compares the formula list to the runtime manifest, collects inventoried notices, and extracts the additional Leptonica license from the verified source archive. It deliberately produces a local **review** archive, not a publication-ready compliance package. Review all source/notice contents and remaining components before distributing. No raw receipts or installers are included.
