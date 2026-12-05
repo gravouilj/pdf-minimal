@@ -140,10 +140,14 @@ def npm_notices(z):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('stem',choices=['PDF-Minimal-1.0.0-macOS-arm64','PDF-Minimal-1.0.0-Windows-x64'])
+    parser.add_argument('stem',choices=[
+        'PDF-Minimal-'+version+'-'+target
+        for version in ('1.0.0','1.1.0')
+        for target in ('macOS-arm64','Windows-x64')])
     parser.add_argument('--ghostscript-source',type=Path)
     args=parser.parse_args()
     stem=args.stem
+    version=stem.split('-')[2]
     mac=stem.endswith('macOS-arm64')
     audit=LOCAL/'audit'/stem
     inventory=json.loads((audit/'inventory.json').read_text(encoding='utf-8'))
@@ -151,11 +155,13 @@ def main():
     if manifest['python'].split()[0]!='3.15.2' or not any(p.lower()=='pillow==13.0.0' for p in manifest['python_packages']):
         raise ValueError('Superseded candidate: require CPython 3.15.2 and Pillow 13.0.0')
     commit=inventory['git_commit']
-    if inventory['git_clean'] is not True or not re.fullmatch(r'[a-f0-9]{40}',commit) or inventory['app_version']!='1.0.0':
+    if inventory['git_clean'] is not True or not re.fullmatch(r'[a-f0-9]{40}',commit) or inventory['app_version']!=version or manifest['app']!=version:
         raise ValueError('Invalid clean build provenance')
     filename=stem+('.dmg' if mac else '.exe')
     if inventory['candidate']['path']!=filename or manifest['ghostscript']!='10.08.0':
         raise ValueError('Candidate target or Ghostscript mismatch')
+    if json.loads(run('git','show',commit+':package.json'))['version']!=version:
+        raise ValueError('Build commit version mismatch')
     if run('git','status','--porcelain').strip():
         raise ValueError('Checkout is not clean')
     for lock in ('package-lock.json','src-tauri/Cargo.lock','engine/requirements.txt','engine/build-requirements.txt'):
@@ -204,7 +210,7 @@ def main():
             rust=rust_notices(z,target)
             npm=npm_notices(z)
             index={'status':'DRAFT: source and notice review required before publication',
-                   'version':'1.0.0','target':target,'build_commit':commit,
+                   'version':version,'target':target,'build_commit':commit,
                    'candidate':inventory['candidate'],
                    'python_version':manifest['python'].split()[0],
                    'python_source':'https://github.com/python/cpython/tree/v'+manifest['python'].split()[0],
@@ -218,7 +224,7 @@ def main():
                              'Check all license expressions, missing notices and required upstream build scripts.',
                              'Verify final candidate on a clean target machine.']}
             z.writestr('SOURCE-INDEX.json',json.dumps(index,indent=2,ensure_ascii=False)+'\n')
-            z.writestr('README.txt','PDF Minimal 1.0.0 — draft candidate sources and notices.\n'
+            z.writestr('README.txt',f'PDF Minimal {version} — draft candidate sources and notices.\n'
                        'Application source is the exact recorded build commit. See SOURCE-INDEX.json for additional source locations and unresolved reviews.\n'
                        'This archive is not approval for redistribution.\n')
         for p in [stage/filename,bundle]:
