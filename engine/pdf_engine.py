@@ -146,8 +146,56 @@ def jpeg_pages(p, out_dir, level):
     if len(files)!=count: raise UserError('Toutes les pages n’ont pas pu être converties.')
     return files
 
+def compress_batch(q):
+    """Reuse the single-PDF operation, sequentially, with isolated output names."""
+    paths=q.get('paths')
+    if not isinstance(paths,list) or not paths or any(not isinstance(p,str) for p in paths):
+        raise UserError('Sélectionnez un fichier.')
+    level=q.get('level','recommended')
+    profile(level)
+    destination=q.get('destination')
+    if not isinstance(destination,str):
+        raise UserError('Destination invalide.')
+    folder=Path(destination).resolve(strict=True)
+    if not folder.is_dir():
+        raise UserError('Sélectionnez un dossier.')
+    final=Path(tempfile.mkdtemp(prefix='PDF-Minimal-',dir=folder))
+    results=[]
+    for i,value in enumerate(paths,1):
+        name=Path(value).name
+        row={'name':name,'status':'failed'}
+        try:
+            p=source(value,{'.pdf'})
+            # Numbered names in a new directory prevent same-name collisions.
+            out=final/f'{i:04d}-{p.stem[:80]}-compressed.pdf'
+            result=run({'op':'compress','paths':[str(p)],'destination':str(out),'level':level})
+            row.update(status='saved' if result['saved'] else 'unchanged',
+                       before=result['before'],bytes=result['bytes'])
+            if result['saved']:
+                row['output']=out.name
+        except UserError as e:
+            row['error']=str(e)
+        except subprocess.TimeoutExpired:
+            row['error']='Temps de traitement dépassé. L’original est intact.'
+        except Exception:
+            row['error']='Traitement impossible. Les originaux sont intacts.'
+        results.append(row)
+    saved=sum(row['status']=='saved' for row in results)
+    if not saved:
+        # Never recursively delete a folder the user may have accessed.
+        try: final.rmdir()
+        except OSError: pass
+    return {'saved':saved>0,'name':final.name if saved else '',
+            'count':len(results),'saved_count':saved,
+            'unchanged_count':sum(row['status']=='unchanged' for row in results),
+            'failed_count':sum(row['status']=='failed' for row in results),
+            'before':sum(row['before'] for row in results if row['status']=='saved'),
+            'bytes':sum(row['bytes'] for row in results if row['status']=='saved'),
+            'results':results}
+
 def run(q):
     op=q.get('op')
+    if op=='compress_batch': return compress_batch(q)
     if op=='status':
         try: gs_run(['--version']); ready=True
         except UserError: ready=False

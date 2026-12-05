@@ -17,3 +17,5 @@ html,body{height:100%;overflow:hidden}#app{height:100%;max-width:680px;display:f
 
 .preview-large img{width:100%;height:calc(84vh - 100px);object-fit:contain}
 @media(prefers-color-scheme:dark){.update-notice{color:#ff737f}.result-support button.primary{color:#fff}}
+
+.batch-results{list-style:none;padding:0;max-height:240px;overflow:auto;text-align:start}.batch-results li{padding:9px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}.batch-results small{margin-top:3px}

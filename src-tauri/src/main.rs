@@ -103,7 +103,7 @@ async fn pdf_operation(app: tauri::AppHandle, request: Value) -> Result<Value, S
 }
 fn run_engine(resources: PathBuf, request: Value) -> Result<Value, String> {
     let op = request.get("op").and_then(Value::as_str).unwrap_or("");
-    if !["status","inspect","compress","merge","images_to_pdf","pdf_to_images","remove_pages","preview","thumbnails"].contains(&op) {
+    if !["status","inspect","compress","compress_batch","merge","images_to_pdf","pdf_to_images","remove_pages","preview","thumbnails"].contains(&op) {
         return Err("Opération non autorisée.".into());
     }
     let runtime = resources.join("runtime");

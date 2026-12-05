@@ -60,7 +60,7 @@ const base=p=>p.split(/[\\/]/).pop();
 const stem=p=>base(p).replace(/\.[^.]+$/,'');
 const mb=n=>new Intl.NumberFormat(lang,{maximumFractionDigits:2}).format(n/1e6)+(lang==='fr'?' Mo':' MB');
 const op=()=>state.tab==='convert'?state.direction:state.tab;
-const multi=()=>['merge','images_to_pdf'].includes(op());
+const multi=()=>['compress','merge','images_to_pdf'].includes(op());
 const images=()=>op()==='images_to_pdf';
 const exts=()=>images()?['jpg','jpeg','png','webp','tif','tiff','bmp',...(state.heic?['heic','heif']:[])]:['pdf'];
 const disabled=()=>state.busy?'disabled':'';
@@ -83,10 +83,15 @@ function previewDialog(){
 function closePreview(){const page=state.preview?.page;state.preview=null;render();app.querySelector('[data-preview="'+page+'"]')?.focus();}
 function resultDialog(){
  const r=state.result;if(!r)return '';
+ if(r.operation==='compress_batch')return batchResultDialog(r);
  const title={compress:t('successCompress'),merge:t('successMerge'),images_to_pdf:t('successConvert'),pdf_to_images:t('successConvert'),remove_pages:t('successRemove')}[r.operation];
  const detail=r.operation==='pdf_to_images'?t('exported',{n:r.pages}):t('finalPages',{n:r.pages});
  const reduction=r.compressed&&r.compression_before>r.bytes?`<div class="result-gain"><strong>−${Math.round((1-r.bytes/r.compression_before)*100)} %</strong><small>${mb(r.compression_before)} → ${mb(r.bytes)} (${t('compression')})</small></div>`:'';
  return `<dialog id="result-dialog" aria-labelledby="result-title"><div class="result-check" aria-hidden="true">✓</div><h2 id="result-title">${title}</h2><p class="result-name" dir="auto">${esc(r.name)}</p><p>${detail} · ${mb(r.bytes)}</p>${r.operation==='remove_pages'?`<p>${t('removed',{n:r.removed})}</p>`:''}${reduction}${r.requestedCompression&&!r.compressed?`<p class="hint">${t('noExtraGain')}</p>`:''}<p class="hint">${t('savedLocal')}</p><section class="result-support"><strong>${t('supportTitle')}</strong><small>${t('supportText')}</small><button id="result-support" class="primary">${t('supportFull')}</button>${state.supportNotice?'<p class="hint" role="status">${esc(state.supportNotice)}</p>':''}</section><button id="result-close" class="result-done" autofocus>${t('done')}</button></dialog>`;
+}
+function batchResultDialog(r){
+ const reduction=r.saved_count&&r.before>r.bytes?'<p class="result-gain">'+mb(r.before)+' → '+mb(r.bytes)+' · −'+Math.round((1-r.bytes/r.before)*100)+' %</p>':'';
+ return `<dialog id="result-dialog" aria-labelledby="result-title"><h2 id="result-title">${t('batchDone')}</h2><p>${t('batchSummary',{saved:r.saved_count,unchanged:r.unchanged_count,failed:r.failed_count})}</p>${r.saved_count?`<p class="result-name" dir="auto">${esc(r.name)}</p>`:''}${reduction}<ol class="batch-results">${r.results.map(row=>`<li><strong dir="auto">${esc(row.name)}</strong><small>${row.status==='saved'?t('batchSaved')+' · '+mb(row.before)+' → '+mb(row.bytes):row.status==='unchanged'?t('batchUnchanged'):t('batchFailed')+' · '+esc(localizedError(row.error))}</small>${row.output?`<small dir="auto">${esc(row.output)}</small>`:''}</li>`).join('')}</ol><p class="hint">${r.saved_count?t('savedLocal'):t('originals')}</p>${r.saved_count?`<section class="result-support"><strong>${t('supportTitle')}</strong><small>${t('supportText')}</small><button id="result-support" class="primary">${t('supportFull')}</button>${state.supportNotice?'<p class="hint" role="status">'+esc(state.supportNotice)+'</p>':''}</section>`:''}<button id="result-close" class="result-done" autofocus>${t('done')}</button></dialog>`;
 }
 function closeResult(){state.result=null;state.supportNotice='';render();app.querySelector('#execute')?.focus();}
 async function loadThumbs(){
@@ -109,11 +114,12 @@ function render(){
  <section class="panel"><h2>${title}</h2>
  ${state.tab==='convert'?`<div class="switch"><button data-direction="images_to_pdf" ${disabled()} class="${images()?'active':''}">${t('imagesPdf')}</button><button data-direction="pdf_to_images" ${disabled()} class="${!images()?'active':''}">PDF → JPEG</button></div>`:''}
  <button id="pick" class="drop ${state.drag?'drag':''}" ${disabled()}><span class="dropicon">⇧</span><strong dir="auto">${state.paths.length?(multi()?t('add'):esc(base(state.paths[0]))):t(images()?'dropImages':multi()?'dropPdfs':'dropPdf')}</strong><small>${t(state.paths.length&&!multi()?'change':'choose')}</small>${state.tab==='convert'?`<small class="format-hint">${t('formats')}: <bdi>${images()?'JPG, PNG, WebP, TIFF, BMP'+(state.heic?', HEIC/HEIF':''):'PDF'}</bdi></small>`:''}</button>
- ${state.paths.length&&multi()?`<ol class="files">${state.paths.map((p,i)=>`<li><span dir="auto" title="${esc(base(p))}">${esc(base(p))}</span><button data-move="${i},-1" ${state.busy||i===0?'disabled':''} aria-label="${t('up')}">↑</button><button data-move="${i},1" ${state.busy||i===state.paths.length-1?'disabled':''} aria-label="${t('down')}">↓</button><button data-delete="${i}" ${disabled()} aria-label="${t('delete')}">×</button></li>`).join('')}</ol>`:''}
+ ${current==='compress'&&state.paths.length>1?`<p class="hint">${t('batchHint')}</p>`:''}
+ ${state.paths.length&&multi()?`<ol class="files">${state.paths.map((p,i)=>`<li><span dir="auto" title="${esc(base(p))}">${esc(base(p))}</span>${current!=='compress'?`<button data-move="${i},-1" ${state.busy||i===0?'disabled':''} aria-label="${t('up')}">↑</button><button data-move="${i},1" ${state.busy||i===state.paths.length-1?'disabled':''} aria-label="${t('down')}">↓</button>`:''}<button data-delete="${i}" ${disabled()} aria-label="${t('delete')}">×</button></li>`).join('')}</ol>`:''}
  ${current==='remove_pages'&&state.pages?pageGrid():''}
  ${['merge','images_to_pdf','remove_pages'].includes(current)?`<label class="opt"><input type="checkbox" id="compress-also" ${state.compress?'checked':''} ${disabled()}> ${t('also')}</label>`:''}
  ${showLevels?`<div class="levels"><h3>${current==='pdf_to_images'?t('jpegQuality'):t('level')}</h3>${levels.map(([id,name,desc])=>`<label class="level ${state.level===id?'chosen':''}"><input type="radio" name="level" value="${id}" ${state.level===id?'checked':''} ${disabled()}><span><strong>${t(name)}</strong><small>${t(desc)}</small></span></label>`).join('')}</div>`:''}
- <button id="execute" class="primary" ${valid()?'':'disabled'}>${state.busy?t('busy'):action+(state.compress&&['merge','images_to_pdf','remove_pages'].includes(current)?t('andCompress'):'')}</button>
+ <button id="execute" class="primary" ${valid()?'':'disabled'}>${state.busy?t('busy'):(current==='compress'&&state.paths.length>1?t('batchAction'):action)+(state.compress&&['merge','images_to_pdf','remove_pages'].includes(current)?t('andCompress'):'')}</button>
  ${state.message?`<p class="message ${state.error?'error':''}" role="status">${esc(state.message)}</p>`:''}
  ${state.ready===false?`<p class="message error">${t('engineUnavailable')}</p>`:''}
  <p class="hint center">${t('originals')}</p></section>
@@ -135,7 +141,7 @@ function render(){
  app.querySelector('#retry-thumbs')?.addEventListener('click',loadThumbs);
  app.querySelector('#execute').onclick=execute;
  const modal=app.querySelector('#result-dialog');
- if(modal){modal.showModal();modal.addEventListener('cancel',e=>{e.preventDefault();closeResult()});app.querySelector('#result-close').onclick=closeResult;app.querySelector('#result-support').onclick=()=>openLink('support',true);}
+ if(modal){modal.showModal();modal.addEventListener('cancel',e=>{e.preventDefault();closeResult()});app.querySelector('#result-close').onclick=closeResult;app.querySelector('#result-support')?.addEventListener('click',()=>openLink('support',true));}
  app.querySelector('#support').onclick=()=>openLink('support');
  app.querySelector('#publisher').onclick=()=>openLink('publisher');
  app.querySelector('#updates-button').onclick=()=>openUpdates();
@@ -154,7 +160,7 @@ async function addPaths(paths){if(state.busy||state.result)return; const allowed
  render();}
 async function choose(){try{const paths=await open({multiple:multi(),directory:false,filters:[{name:images()?t('images'):'PDF',extensions:exts()}]});if(paths)await addPaths(Array.isArray(paths)?paths:[paths]);}catch(e){show(localizedError(e),true)}}
 async function preview(page){if(state.busy||state.thumbLoading||state.preview)return;const p={page,image:state.thumbs[page]||null,loading:true,error:false};state.preview=p;render();try{const r=await api({op:'preview',paths:[...state.paths],page});if(state.preview===p)p.image=r.image;}catch{if(state.preview===p)p.error=true;}finally{if(state.preview===p){p.loading=false;render();}}}
-async function execute(){if(!valid())return;state.busy=true;state.message='';state.error=false;render();try{const current=op();const name=current==='merge'?t('mergeName'):current==='images_to_pdf'?'images.pdf':stem(state.paths[0])+(current==='compress'?t('compressedName'):t('editedName'));const destination=current==='pdf_to_images'?await open({directory:true,multiple:false}):await save({defaultPath:name,filters:[{name:'PDF',extensions:['pdf']}]});if(!destination)return;const r=await api({op:current,paths:state.paths,destination,level:state.level,compress:state.compress,remove:[...state.remove]});if(!r.saved){state.message=localizedError(r.message);return;}state.result={...r,operation:current,removed:state.remove.size,requestedCompression:state.compress};state.supportNotice='';state.message=current==='pdf_to_images'?t('exportStatus',{n:r.pages,name:r.name,size:mb(r.bytes)}):current==='compress'?`${mb(r.before)} → ${mb(r.bytes)} · −${Math.round((1-r.bytes/r.before)*100)} %`:`${t('pageCount',{n:r.pages})} · ${mb(r.bytes)} · ${r.compressed?t('savedCompressed'):t('saved')}`;
+async function execute(){if(!valid())return;state.busy=true;state.message='';state.error=false;render();try{const current=op();if(current==='compress'&&state.paths.length>1){const destination=await open({directory:true,multiple:false});if(!destination)return;const r=await api({op:'compress_batch',paths:[...state.paths],destination,level:state.level});state.result={...r,operation:'compress_batch'};state.supportNotice='';return;}const name=current==='merge'?t('mergeName'):current==='images_to_pdf'?'images.pdf':stem(state.paths[0])+(current==='compress'?t('compressedName'):t('editedName'));const destination=current==='pdf_to_images'?await open({directory:true,multiple:false}):await save({defaultPath:name,filters:[{name:'PDF',extensions:['pdf']}]});if(!destination)return;const r=await api({op:current,paths:state.paths,destination,level:state.level,compress:state.compress,remove:[...state.remove]});if(!r.saved){state.message=localizedError(r.message);return;}state.result={...r,operation:current,removed:state.remove.size,requestedCompression:state.compress};state.supportNotice='';state.message=current==='pdf_to_images'?t('exportStatus',{n:r.pages,name:r.name,size:mb(r.bytes)}):current==='compress'?`${mb(r.before)} → ${mb(r.bytes)} · −${Math.round((1-r.bytes/r.before)*100)} %`:`${t('pageCount',{n:r.pages})} · ${mb(r.bytes)} · ${r.compressed?t('savedCompressed'):t('saved')}`;
  }catch(e){state.message=localizedError(e);state.error=true}finally{state.busy=false;render()}}
 render();
 syncUpdateMenu();
