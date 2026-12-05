@@ -62,11 +62,13 @@ jobs:
           print('Mounted DMG runtime hashes match original build')
           PY
       - name: Prepare candidate-bound corresponding-source evidence
+        timeout-minutes: 30
         run: |
           set -euo pipefail
           stem=PDF-Minimal-1.0.0-macOS-arm64
           node scripts/prepare-release.mjs "release-local/$stem.dmg"
           .venv-build/bin/python scripts/inspect-worker.py "src-tauri/target/release/bundle/macos/PDF Minimal.app/Contents/Resources/runtime/pdf-worker" "release-local/prepared/$stem/inventory.json"
+          command -v curl
           node scripts/collect-sources.mjs "release-local/prepared/$stem/source-review.json" --download
           .venv-build/bin/python scripts/assemble-homebrew-sources.py "$stem"
           .venv-build/bin/python scripts/assemble-draft-assets.py "$stem"

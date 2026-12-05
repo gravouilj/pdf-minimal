@@ -23,28 +23,59 @@ jobs:
       windows: ${{ steps.runs.outputs.windows }}
       macos: ${{ steps.runs.outputs.macos }}
     steps:
-      - name: Require both successful builds of the same official main revision
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Match successful retained builds and verify packaging-only revision difference
         id: runs
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          BUILD_SHA: ${{ github.event.workflow_run.head_sha }}
+          TRIGGER_NAME: ${{ github.event.workflow_run.name }}
+          TRIGGER_ID: ${{ github.event.workflow_run.id }}
           MANUAL_WINDOWS_RUN: ${{ inputs.build_run_id }}
         run: |
           set -euo pipefail
+          # Keep the already-tested, retained Windows candidate for this 1.0.0 release.
+          win=47542326087
           if [[ -n "$MANUAL_WINDOWS_RUN" ]]; then
-            [[ "$MANUAL_WINDOWS_RUN" =~ ^[0-9]+$ ]]
-            BUILD_SHA=$(gh run view "$MANUAL_WINDOWS_RUN" --json headSha --jq .headSha)
+            test "$MANUAL_WINDOWS_RUN" = "$win"
           fi
-          [[ "$BUILD_SHA" =~ ^[a-f0-9]{40}$ ]]
-          win=$(gh run list --workflow windows-candidate.yml --commit "$BUILD_SHA" --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          mac=$(gh run list --workflow macos-candidate.yml --commit "$BUILD_SHA" --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [[ -z "$win" || -z "$mac" ]]; then
-            echo 'Both candidate builds must succeed; the other completion will trigger validation.'
+          if [[ "$TRIGGER_NAME" == 'macOS arm64 candidate' ]]; then
+            mac="$TRIGGER_ID"
+          else
+            mac=$(gh run list --workflow macos-candidate.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          fi
+          if [[ -z "$mac" ]]; then
+            echo 'No successful macOS candidate yet.'
             echo 'ready=false' >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          [[ "$mac" =~ ^[0-9]+$ ]]
+          gh run view "$win" --json conclusion,headSha,headBranch,workflowName > "$RUNNER_TEMP/win.json"
+          gh run view "$mac" --json conclusion,headSha,headBranch,workflowName > "$RUNNER_TEMP/mac.json"
+          python3 - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          t=Path(os.environ['RUNNER_TEMP'])
+          w=json.loads((t/'win.json').read_text())
+          m=json.loads((t/'mac.json').read_text())
+          assert w['conclusion']==m['conclusion']=='success'
+          assert w['headBranch']==m['headBranch']=='main'
+          assert w['workflowName']=='Windows x64 candidate' and m['workflowName']=='macOS arm64 candidate'
+          assert w['headSha']=='c9af140e7020481c9241e70de930d157041b207c'
+          for x in (w,m):
+              subprocess.run(['git','merge-base','--is-ancestor',x['headSha'],'HEAD'],check=True)
+          subprocess.run(['git','merge-base','--is-ancestor',w['headSha'],m['headSha']],check=True)
+          changes=set(subprocess.check_output(['git','diff','--name-only',w['headSha'],m['headSha']],text=True).splitlines())
+          allowed={'scripts/collect-sources.mjs','.github/workflows/macos-candidate.yml','.github/workflows/validate-retained-release.yml'}
+          if changes-allowed:
+              raise RuntimeError('Application or build inputs changed; review before mixing candidates: '+repr(changes-allowed))
+          print('Same application and dependency inputs; exact platform revisions recorded separately.')
+          PY
           printf 'ready=true\nwindows=%s\nmacos=%s\n' "$win" "$mac" >> "$GITHUB_OUTPUT"
+
   sources:
     needs: ready
     if: needs.ready.outputs.ready == 'true'
