@@ -87,7 +87,10 @@ def build(work,stem,prefix):
         flags=["--enable-shared","--disable-static","--without-libiconv-prefix","--without-libunistring-prefix","--disable-java","--disable-csharp"]
     else:
         cwd=source
-        flags=["--enable-shared","--disable-static","--disable-java","--disable-csharp","--with-libintl-prefix="+str(prefix),"--without-libiconv-prefix"]
+        # The retained libidn does not link dynamically to libintl. Build
+        # this experimental ABI-compatible replacement without NLS so it
+        # cannot accidentally pick up the previously compiled gettext.
+        flags=["--enable-shared","--disable-static","--disable-java","--disable-csharp","--disable-nls","--without-libintl-prefix","--without-libiconv-prefix"]
     run("./configure","--prefix="+str(prefix),*flags,cwd=cwd,env=e)
     if stem.startswith("gettext"):
         require((cwd/"config.h").is_file() and (cwd/"intl/Makefile").is_file(),"Parent runtime configuration incomplete")
@@ -126,6 +129,8 @@ def replace(gsroot,source,name):
     require(newver>=oldver,"Incompatible dylib version")
     oldhash=digest(dest)
     original_deps={P(n).name for n,v in deps(dest) if n!=own(dest)}
+    print("Original dependencies:",name,deps(dest),flush=True)
+    print("Rebuilt dependencies:",name,deps(source),flush=True)
     shutil.copy2(source,dest)
     dest.chmod(dest.stat().st_mode|0o200)
     identity=own(dest)
@@ -162,8 +167,9 @@ def main():
     run("codesign","-dv","--verbose=4",gsroot/"bin/gs")
     gs_test(gsroot,work,"baseline")
     prepare_sources(source_dir/next(n for n in EXPECTED if n.endswith(".zip")),work)
-    prefix=work/"prefix";prefix.mkdir()
     for stem,(_,_,name) in SOURCES.items():
+        prefix=work/("prefix-"+stem)
+        prefix.mkdir()
         library=build(work,stem,prefix)
         copied=work/stem/"isolated-ghostscript"
         shutil.copytree(gsroot,copied)
