@@ -28,3 +28,5 @@ jobs:
         run: python benchmarks/compression_baseline.py --output /tmp/pdfminimal-baseline.json
       - name: Record synthetic report
         run: cat /tmp/pdfminimal-baseline.json
+      - name: Evaluate bounded adaptive candidate pool
+        run: python benchmarks/adaptive_target.py --output /tmp/pdfminimal-adaptive.json
