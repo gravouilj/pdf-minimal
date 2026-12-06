@@ -1,0 +1,82 @@
+# Validate the public 1.0.0 package locally on a disposable Windows runner.
+# No Microsoft submission, release write, dependency change or binary upload.
+name: WinGet 1.0.0 validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'distribution/winget/**'
+      - '.github/workflows/validate-winget.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Locate official WinGet client
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) {
+            Install-Module -Name Microsoft.WinGet.Client -Scope CurrentUser -Force -Repository PSGallery
+            Import-Module Microsoft.WinGet.Client
+            Repair-WinGetPackageManager -Force -Latest
+          }
+          winget --version
+          if ($LASTEXITCODE -ne 0) { throw 'WinGet client unavailable' }
+      - name: Validate three manifests using WinGet
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifest = (Resolve-Path 'distribution/winget/manifests/e/Enjevenir/PDFMinimal/1.0.0').Path
+          winget validate --manifest "$manifest"
+          if ($LASTEXITCODE -ne 0) { throw 'WinGet manifest validation failed' }
+      - name: Verify exact public installer metadata
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $release = Invoke-RestMethod 'https://api.github.com/repos/gravouilj/pdf-minimal/releases/tags/v1.0.0'
+          if ($release.draft -or $release.prerelease -or $release.tag_name -ne 'v1.0.0') { throw 'Expected stable public release' }
+          $assets = @($release.assets | Where-Object { $_.name -eq 'PDF-Minimal-1.0.0-Windows-x64.exe' })
+          if ($assets.Count -ne 1 -or $assets[0].digest -ne 'sha256:5000e037098e26c0b34a53aef426a07cc87a8cec8d7adc0e70dc31dbf9baf054' -or $assets[0].state -ne 'uploaded') { throw 'Public installer changed' }
+          $path = (Resolve-Path 'distribution/winget/manifests/e/Enjevenir/PDFMinimal/1.0.0/Enjevenir.PDFMinimal.installer.yaml').Path
+          $yaml = Get-Content -Raw -LiteralPath $path
+          if (-not $yaml.Contains('InstallerUrl: '+$assets[0].browser_download_url) -or -not $yaml.ToLowerInvariant().Contains('installersha256: '+$assets[0].digest.Substring(7))) { throw 'Manifest URL or digest differs' }
+      - name: Test silent installation and registered metadata
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifest = (Resolve-Path 'distribution/winget/manifests/e/Enjevenir/PDFMinimal/1.0.0').Path
+          $root = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+          function Get-PdfMinimal {
+            @(Get-ChildItem -LiteralPath $root -ErrorAction SilentlyContinue | ForEach-Object {
+              Get-ItemProperty -LiteralPath $_.PSPath
+            } | Where-Object { $_.DisplayName -eq 'PDF Minimal' })
+          }
+          if (@(Get-PdfMinimal).Count -ne 0) { throw 'Unexpected previous installation' }
+          winget settings --enable LocalManifestFiles
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot enable local manifests on this disposable runner' }
+          # WinGet verifies the manifest-pinned SHA-256 itself. Never use ignore-security-hash.
+          winget install --manifest "$manifest" --silent --scope user --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw 'WinGet install failed' }
+          $entries = @(Get-PdfMinimal)
+          if ($entries.Count -ne 1) { throw 'Expected one current-user PDF Minimal ARP entry' }
+          $entry = $entries[0]
+          $entry | Select-Object DisplayName,Publisher,DisplayVersion,PSChildName | ConvertTo-Json
+          if ($entry.DisplayVersion -ne '1.0.0') { throw 'Unexpected installed version' }
+          # Use the registered uninstaller; restrict it to the current user's local app directory.
+          $command = $entry.UninstallString
+          if ($command -match '^"([^"]+\.exe)"(?:\s|$)') { $uninstaller = $Matches[1] }
+          elseif ($command -match '^(.+?\.exe)(?:\s|$)') { $uninstaller = $Matches[1] }
+          else { throw 'Unrecognized registered uninstaller' }
+          $uninstaller = [IO.Path]::GetFullPath($uninstaller)
+          $prefix = [IO.Path]::GetFullPath($env:LOCALAPPDATA).TrimEnd('\')+'\'
+          if (-not $uninstaller.StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase) -or (Split-Path $uninstaller -Leaf) -ne 'uninstall.exe' -or -not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) { throw 'Unexpected uninstall path' }
+          $p = Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or @(Get-PdfMinimal).Count -ne 0) { throw 'Silent uninstall did not remove the registry entry' }
+          Write-Host 'OK — manifest installation, current-user registration and silent uninstallation.'
