@@ -9,3 +9,7 @@ Scope: exact retained Mac DMG a29f17396815dfb5fa2ace6bf41aa86a8463f4ee863fea1f1f
 5. If the mechanism is not suitable under LGPL, assess the alternative corresponding source / relinkable materials route under LGPL 2.1 section 6 or LGPL 3 section 4, with qualified review. Do not declare compliance from dynamic linkage alone.
 
 Applicable terms: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html and https://www.gnu.org/licenses/lgpl-3.0.html . This plan has not been executed on the retained candidate. No rebuild or binary modification is authorized by it.
+
+## Isolated CI implementation
+
+The new review workflow reads only the two exact draft Mac files, verifies their SHA-256, mounts the DMG read-only, inventories actual Mach-O consumers, exercises the shipped Ghostscript, builds two modified shared libraries from the pinned source archives (diagnostic constructor only), and tests each individually in a copy of the bundled engine. The download step needs a draft-visible token; no token is passed to the build step. No release mutation or installation into /Applications. The standalone Ghostscript test is an intermediate proof, not a demonstration of the whole signed application with replacements or a general compliance determination. Build flags may need adjustment to match the ABI; do not infer success until logs confirm it.
