@@ -26,8 +26,14 @@ SOURCES={
 }
 def run(*args, cwd=None, env=None, capture=False, timeout=600):
     print("+", " ".join(map(str,args)),flush=True)
-    return subprocess.run(list(map(str,args)),cwd=cwd,env=env,check=True,text=True,
-        capture_output=capture,timeout=timeout)
+    try:
+        return subprocess.run(list(map(str,args)),cwd=cwd,env=env,check=True,text=True,
+            capture_output=capture,timeout=timeout)
+    except subprocess.CalledProcessError as exc:
+        if capture:
+            print("Captured stdout:",(exc.stdout or "")[-8000:],flush=True)
+            print("Captured stderr:",(exc.stderr or "")[-8000:],flush=True)
+        raise
 def digest(p):
     with p.open("rb") as f: return hashlib.file_digest(f,"sha256").hexdigest()
 def require(ok,msg):
@@ -75,17 +81,22 @@ def build(work,stem,prefix):
              CPPFLAGS="-I"+str(prefix/"include"),LDFLAGS="-L"+str(prefix/"lib"),
              PKG_CONFIG_PATH=str(prefix/"lib/pkgconfig"))
     if stem.startswith("gettext"):
-        cwd=source/"gettext-runtime/intl"
-        flags=["--enable-shared","--disable-static","--without-libiconv-prefix","--without-libunistring-prefix"]
+        # intl/configure alone does not generate gettext-runtime/config.h.
+        # The parent configures intl via AC_CONFIG_SUBDIRS([intl]).
+        cwd=source/"gettext-runtime"
+        flags=["--enable-shared","--disable-static","--without-libiconv-prefix","--without-libunistring-prefix","--disable-java","--disable-csharp"]
     else:
         cwd=source
         flags=["--enable-shared","--disable-static","--disable-java","--disable-csharp","--with-libintl-prefix="+str(prefix),"--without-libiconv-prefix"]
     run("./configure","--prefix="+str(prefix),*flags,cwd=cwd,env=e)
     if stem.startswith("gettext"):
-        run("make","-j4",cwd=cwd,env=e)
-        run("make","install",cwd=cwd,env=e)
+        require((cwd/"config.h").is_file() and (cwd/"intl/Makefile").is_file(),"Parent runtime configuration incomplete")
+        run("make","-j4","-C","intl",cwd=cwd,env=e)
+        run("make","-C","intl","install",cwd=cwd,env=e)
     else:
-        run("make","-j4","-C","lib",cwd=cwd,env=e)
+        # Match the order of the upstream top-level SUBDIRS: gl lib/gl lib.
+        for directory in ("gl","lib/gl","lib"):
+            run("make","-j4","-C",directory,cwd=cwd,env=e)
         run("make","-C","lib","install",cwd=cwd,env=e)
     p=prefix/"lib"/SOURCES[stem][2]
     require(p.is_file(),"Expected ABI library not built: "+str(p))
