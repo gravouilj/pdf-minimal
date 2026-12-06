@@ -12,6 +12,8 @@ import re
 import shutil
 import subprocess
 import sys
+import time
+import plistlib
 import tarfile
 import zipfile
 
@@ -120,7 +122,8 @@ def gs_test(gsroot,work,label,marker=None):
         r=run(gs,"-dSAFER","-dBATCH","-dNOPAUSE","-sDEVICE=pdfwrite","-sOutputFile="+str(out),"-f",inp,env=e,capture=True,timeout=90)
         print(r.stdout[-2000:],r.stderr[-2000:],flush=True)
         require(out.is_file() and out.stat().st_size>100 and out.read_bytes().startswith(b"%PDF-"),"Invalid generated PDF")
-        if marker: require(marker in r.stderr,"Modified library did not report loading")
+        for expected in ([marker] if isinstance(marker,str) else marker or []):
+            require(expected in r.stderr,"Modified library did not report loading: "+expected)
     print("Ghostscript PDF generation/compression passed:",label,flush=True)
 def replace(gsroot,source,name):
     bin=gsroot/"bin"; dest=bin/name
@@ -145,6 +148,92 @@ def replace(gsroot,source,name):
     run("codesign","--verify","--strict",dest)
     require(digest(dest)!=oldhash,"Library was not changed")
     print("Modified isolated dylib",name,"old",oldhash,"new",digest(dest),flush=True)
+def pdf_fixture(path):
+    # A deterministic, one-page RGB image PDF, uncompressed on purpose.
+    # No extra Python dependencies, no private documents.
+    width=height=800
+    pixels=bytes([40,90,160])*(width*height)
+    stream=b"q 400 0 0 400 0 0 cm /Im0 Do Q\n"
+    objects=[
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 400] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>",
+        b"<< /Type /XObject /Subtype /Image /Width 800 /Height 800 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length "+str(len(pixels)).encode()+b" >>\nstream\n"+pixels+b"\nendstream",
+        b"<< /Length "+str(len(stream)).encode()+b" >>\nstream\n"+stream+b"endstream",
+    ]
+    data=bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+    offsets=[0]
+    for n,obj in enumerate(objects,1):
+        offsets.append(len(data))
+        data.extend(str(n).encode()+b" 0 obj\n"+obj+b"\nendobj\n")
+    xref=len(data)
+    data.extend(("xref\n0 "+str(len(offsets))+"\n0000000000 65535 f \n").encode())
+    for offset in offsets[1:]:
+        data.extend(f"{offset:010d} 00000 n \n".encode())
+    data.extend(f"trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
+    path.write_bytes(data)
+def test_complete_copy(original,work,replacements):
+    app=work/"Modified PDF Minimal.app"
+    run("ditto",original,app)
+    runtime=app/"Contents/Resources/runtime"
+    gsroot=runtime/"ghostscript"
+    worker=runtime/"pdf-worker"
+    original_runtime=original/"Contents/Resources/runtime"
+    worker_hash=digest(original_runtime/"pdf-worker")
+    gs_hash=digest(original_runtime/"ghostscript/bin/gs")
+    for name,p in replacements.items():
+        dest=gsroot/"bin"/name
+        shutil.copy2(p,dest)
+        require(digest(dest)==digest(p),"Replacement copy mismatch")
+        run("codesign","--verify","--strict",dest)
+    # Same local ad-hoc signing method as original build.sh. No platform
+    # security preferences, library validation or SIP settings changed.
+    run("codesign","--force","--sign","-",app)
+    run("codesign","--verify","--deep","--strict",app)
+    require(digest(worker)==worker_hash and digest(gsroot/"bin/gs")==gs_hash,
+            "Original worker or Ghostscript executable changed")
+    markers=["PDFMINIMAL_LGPL_MODIFIED_"+stem for stem in SOURCES]
+    gs_test(gsroot,work,"combined-in-app",markers)
+    e=isolated_env()
+    e.update(PATH="/usr/bin:/bin:/usr/sbin:/sbin",
+             PDFMINIMAL_BUNDLED_GS=str(gsroot/"bin/gs"),
+             PDFMINIMAL_GS_ROOT=str(gsroot))
+    def call(request):
+        result=subprocess.run([str(worker)],input=json.dumps(request),text=True,
+            capture_output=True,env=e,check=True,timeout=120)
+        response=json.loads(result.stdout)
+        require(response.get("ok") is True,"Frozen worker error: "+str(response))
+        return response
+    require(call({"op":"status"}).get("engine") is True,"Bundled engine unavailable")
+    inp=work/"worker-input.pdf"
+    out=work/"worker-compressed.pdf"
+    pdf_fixture(inp)
+    before=digest(inp)
+    result=call({"op":"compress","paths":[str(inp)],"destination":str(out),"level":"maximum"})
+    require(result.get("saved") is True and out.is_file(),"Worker did not save compressed result")
+    require(out.stat().st_size<inp.stat().st_size and digest(inp)==before,"Unexpected size or original changed")
+    require(call({"op":"inspect","paths":[str(out)]}).get("pages")==1,"Output page count mismatch")
+    print("UNCHANGED FROZEN WORKER: compression passed in signed modified app",inp.stat().st_size,out.stat().st_size,flush=True)
+    # Launch the unmodified GUI executable (apart from ad-hoc signature).
+    # Process survival is startup evidence, not proof of clicking the UI.
+    with (app/"Contents/Info.plist").open("rb") as stream:
+        executable=plistlib.load(stream)["CFBundleExecutable"]
+    require(P(executable).name==executable,"Invalid bundle executable name")
+    log=work/"modified-app-startup.log"
+    with log.open("w") as stream:
+        p=subprocess.Popen([str(app/"Contents/MacOS"/executable)],env=e,stdout=stream,stderr=stream)
+        try:
+            time.sleep(10)
+            require(p.poll() is None,"Modified application exited during startup")
+        finally:
+            if p.poll() is None:
+                p.terminate()
+                try: p.wait(timeout=10)
+                except subprocess.TimeoutExpired: p.kill();p.wait(timeout=10)
+    print("MODIFIED APP: verified ad-hoc signature and GUI process survived startup; no GUI click test",flush=True)
+    require(digest(original_runtime/"pdf-worker")==worker_hash and digest(original_runtime/"ghostscript/bin/gs")==gs_hash,
+            "Original application was modified")
+    run("codesign","--verify","--deep","--strict",original)
 def main():
     require(sys.platform=="darwin" and os.uname().machine=="arm64","Requires native ARM64 macOS")
     source_dir=P(sys.argv[1]).resolve(); work=P(sys.argv[2]).resolve()
@@ -167,6 +256,7 @@ def main():
     run("codesign","-dv","--verbose=4",gsroot/"bin/gs")
     gs_test(gsroot,work,"baseline")
     prepare_sources(source_dir/next(n for n in EXPECTED if n.endswith(".zip")),work)
+    replacements={}
     for stem,(_,_,name) in SOURCES.items():
         prefix=work/("prefix-"+stem)
         prefix.mkdir()
@@ -175,6 +265,9 @@ def main():
         shutil.copytree(gsroot,copied)
         replace(copied,library,name)
         gs_test(copied,work,stem,"PDFMINIMAL_LGPL_MODIFIED_"+stem)
-    print("Both modified library loading tests passed for isolated shipped Ghostscript. Not whole-app or legal clearance.",flush=True)
+        replacements[name]=copied/"bin"/name
+    print("Both modified library loading tests passed for isolated shipped Ghostscript.",flush=True)
+    test_complete_copy(app,work,replacements)
+    print("Retained Mac app copy review passed; not a legal compliance certificate.",flush=True)
 if __name__=="__main__":
     main()
