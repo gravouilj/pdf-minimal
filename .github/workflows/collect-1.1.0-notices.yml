@@ -1,0 +1,36 @@
+name: Collect retained 1.1.0 notice supplement
+on:
+  push:
+    branches: ['review/licenses-1.1.0']
+    paths:
+      - 'scripts/collect-1.1.0-notice-supplement.py'
+      - '.github/workflows/collect-1.1.0-notices.yml'
+permissions:
+  contents: read
+jobs:
+  collect:
+    if: github.repository == 'gravouilj/pdf-minimal' && github.ref == 'refs/heads/review/licenses-1.1.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Read exact retained source archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/gravouilj/pdf-minimal/releases/470621686 --jq '.draft and .tag_name == "v1.1.0" and .target_commitish == "d96616976b40a75f04c2abff123efffb7bc3b606"')" = true
+          mkdir "$RUNNER_TEMP/retained"
+          gh release download v1.1.0 --repo gravouilj/pdf-minimal --pattern PDF-Minimal-1.1.0-macOS-arm64-sources.zip --pattern PDF-Minimal-1.1.0-Windows-x64-sources.zip --dir "$RUNNER_TEMP/retained"
+      - name: Collect exact upstream notices from retained crates and verified wheels
+        run: python3 scripts/collect-1.1.0-notice-supplement.py "$RUNNER_TEMP/retained" "$RUNNER_TEMP/notice-review"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: 1.1.0-notice-supplement-review
+          path: ${{ runner.temp }}/notice-review
+          retention-days: 14
+          if-no-files-found: error
