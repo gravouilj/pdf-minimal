@@ -54,3 +54,7 @@ Separately, WinGet v1.0.0 direct NSIS installation and actual async uninstallati
 The read-only inspection utility beside this review accepts the exact two source ZIPs already in the draft; it checks hashes and prints scoped findings without executing/extracting third-party programs. No token, network or filesystem writes required. Its output is evidence for review, not a compliance certificate.
 
 Local usage after downloading both **sources.zip** files from the unpublished draft into the same folder: `python3 scripts/review-1.1.0-licenses.py ~/Downloads`. The output contains license markers and source records only; retain privately until reviewed. No source ZIP need be uploaded to a chat. The script does not read or execute the installers.
+
+## Local archive check completed
+
+Both retained source archives passed the founder's local inspection on 2026-12-06. See [specific findings and pinned MPL source references](LOCAL-ARCHIVE-FINDINGS.md). This supersedes the pending local archive inspection step, not the remaining manual licensing decisions. Do not request identical integrity checks again.
