@@ -1,0 +1,171 @@
+# Validate the public 1.0.0 package locally on a disposable Windows runner.
+# No Microsoft submission, release write, dependency change or binary upload.
+name: WinGet 1.0.0 validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'distribution/winget/**'
+      - '.github/workflows/validate-winget.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        method: [winget, direct-nsis]
+    name: Installation (${{ matrix.method }})
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Locate official WinGet client
+        if: matrix.method == 'winget'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Get-ClientVersion {
+            if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) { return [version]'0.0' }
+            $raw = (& winget --version | Out-String).Trim()
+            if ($LASTEXITCODE -ne 0 -or $raw -notmatch '^v?(\d+\.\d+\.\d+(?:\.\d+)?)$') { throw "Unexpected WinGet version: $raw" }
+            return [version]$Matches[1]
+          }
+          $version = Get-ClientVersion
+          Write-Host "Initial WinGet version: $version"
+          if ($version -lt [version]'1.28.0') {
+            # Microsoft documents this stable-channel repair/update for Windows Sandbox and CI.
+            Install-Module -Name Microsoft.WinGet.Client -Scope CurrentUser -Force -Repository PSGallery
+            Import-Module Microsoft.WinGet.Client
+            Repair-WinGetPackageManager -Force -Latest
+          }
+          $version = Get-ClientVersion
+          Write-Host "Validation WinGet version: $version"
+          if ($version -lt [version]'1.28.0') { throw 'Client still too old for manifest schema 1.28.0' }
+      - name: Validate three manifests using WinGet
+        if: matrix.method == 'winget'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifest = (Resolve-Path 'distribution/winget/manifests/e/Enjevenir/PDFMinimal/1.0.0').Path
+          winget validate --manifest "$manifest"
+          if ($LASTEXITCODE -ne 0) { throw 'WinGet manifest validation failed' }
+      - name: Verify exact public installer metadata
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $release = Invoke-RestMethod 'https://api.github.com/repos/gravouilj/pdf-minimal/releases/tags/v1.0.0'
+          if ($release.draft -or $release.prerelease -or $release.tag_name -ne 'v1.0.0') { throw 'Expected stable public release' }
+          $assets = @($release.assets | Where-Object { $_.name -eq 'PDF-Minimal-1.0.0-Windows-x64.exe' })
+          if ($assets.Count -ne 1 -or $assets[0].digest -ne 'sha256:5000e037098e26c0b34a53aef426a07cc87a8cec8d7adc0e70dc31dbf9baf054' -or $assets[0].state -ne 'uploaded') { throw 'Public installer changed' }
+          $path = (Resolve-Path 'distribution/winget/manifests/e/Enjevenir/PDFMinimal/1.0.0/Enjevenir.PDFMinimal.installer.yaml').Path
+          $yaml = Get-Content -Raw -LiteralPath $path
+          if (-not $yaml.Contains('InstallerUrl: '+$assets[0].browser_download_url) -or -not $yaml.ToLowerInvariant().Contains('installersha256: '+$assets[0].digest.Substring(7))) { throw 'Manifest URL or digest differs' }
+      - name: Test silent installation and registered metadata
+        timeout-minutes: 12
+        env:
+          INSTALL_METHOD: ${{ matrix.method }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifest = (Resolve-Path 'distribution/winget/manifests/e/Enjevenir/PDFMinimal/1.0.0').Path
+          $root = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+          function Get-PdfMinimal {
+            @(Get-ChildItem -LiteralPath $root -ErrorAction SilentlyContinue | ForEach-Object {
+              Get-ItemProperty -LiteralPath $_.PSPath
+            } | Where-Object { $_.DisplayName -eq 'PDF Minimal' })
+          }
+          if (@(Get-PdfMinimal).Count -ne 0) { throw 'Unexpected previous installation' }
+          function Show-InstallDiagnostics([int]$RootProcessId = 0) {
+            Write-Host "Relevant running processes (root PID $RootProcessId):"
+            $all = @(Get-CimInstance Win32_Process)
+            $ids = [System.Collections.Generic.HashSet[int]]::new()
+            if ($RootProcessId -gt 0) { [void]$ids.Add($RootProcessId) }
+            do {
+              $before = $ids.Count
+              foreach ($p in $all) {
+                if ($ids.Contains([int]$p.ParentProcessId)) { [void]$ids.Add([int]$p.ProcessId) }
+              }
+            } while ($ids.Count -gt $before)
+            $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+            $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+            Write-Host "Runner token elevated: $($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))"
+            $all | Where-Object { $ids.Contains([int]$_.ProcessId) -or $_.Name -match '(?i)winget|pdf.?minimal|webview|smartscreen|consent|appinstaller|uninstall|^~ns' } | Select-Object Name,ProcessId,ParentProcessId,SessionId,ExecutablePath | Format-List | Out-String | Write-Host
+            Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -and ($ids.Contains([int]$_.Id) -or $_.ProcessName -match '(?i)winget|pdf.?minimal|webview|smartscreen|consent|appinstaller|uninstall') } | Select-Object ProcessName,Id,MainWindowTitle | Format-List | Out-String | Write-Host
+            Write-Host 'WinGet log excerpts:'
+            $dirs = @(
+              (Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\DiagOutputDir'),
+              (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\DiagOutputDir')
+            )
+            foreach ($dir in $dirs) {
+              if (Test-Path -LiteralPath $dir) {
+                Get-ChildItem -LiteralPath $dir -File -Filter '*.log' | Sort-Object LastWriteTime -Descending | Select-Object -First 2 | ForEach-Object {
+                  Write-Host "WinGet diagnostic: $($_.Name)"
+                  Get-Content -LiteralPath $_.FullName -Tail 160 | Where-Object {
+                    $_ -match '(?i)installer|process|elevat|exit code|return code|error|argument|timeout'
+                  } | Select-Object -Last 35 | ForEach-Object { Write-Host $_ }
+                }
+              }
+            }
+            Get-PdfMinimal | Select-Object DisplayName,Publisher,DisplayVersion,PSChildName | ConvertTo-Json
+          }
+          function Invoke-Bounded([string]$File, [string[]]$Arguments, [string]$Label) {
+            $stdout = Join-Path $env:RUNNER_TEMP "$Label-stdout.txt"
+            $stderr = Join-Path $env:RUNNER_TEMP "$Label-stderr.txt"
+            $process = Start-Process -FilePath $File -ArgumentList $Arguments -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
+            $clock = [Diagnostics.Stopwatch]::StartNew()
+            if (-not $process.WaitForExit(300000)) {
+              Write-Host "$Label timed out after 300 seconds"
+              Show-InstallDiagnostics -RootProcessId $process.Id
+              & taskkill.exe /PID $process.Id /T /F | Out-Host
+              foreach ($log in @($stdout,$stderr)) { if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 50 } }
+              throw "$Label timed out"
+            }
+            foreach ($log in @($stdout,$stderr)) { if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 80 | Write-Host } }
+            Write-Host "$Label exited with code $($process.ExitCode) after $([math]::Round($clock.Elapsed.TotalSeconds,2)) seconds"
+            if ($process.ExitCode -ne 0) { Show-InstallDiagnostics -RootProcessId $process.Id; throw "$Label failed ($($process.ExitCode))" }
+          }
+          if ($env:INSTALL_METHOD -eq 'winget') {
+            winget settings --enable LocalManifestFiles
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot enable local manifests on this disposable runner' }
+            # Real manifest invocation, with hash checks intact and no installer-switch override.
+            Invoke-Bounded -File (Get-Command winget.exe).Source -Arguments @('install','--manifest',('"'+$manifest+'"'),'--silent','--scope','user','--disable-interactivity','--verbose-logs') -Label 'winget-install'
+          } elseif ($env:INSTALL_METHOD -eq 'direct-nsis') {
+            $exe = Join-Path $env:RUNNER_TEMP 'PDF-Minimal-1.0.0-Windows-x64.exe'
+            Invoke-WebRequest -Uri 'https://github.com/gravouilj/pdf-minimal/releases/download/v1.0.0/PDF-Minimal-1.0.0-Windows-x64.exe' -OutFile $exe -TimeoutSec 120
+            if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne '5000E037098E26C0B34A53AEF426A07CC87A8CEC8D7ADC0E70DC31DBF9BAF054') { throw 'Downloaded installer hash mismatch' }
+            # Same default installation directory and silent mode, without WinGet.
+            Invoke-Bounded -File $exe -Arguments @('/S') -Label 'direct-install'
+          } else { throw 'Unexpected test method' }
+          $entries = @(Get-PdfMinimal)
+          if ($entries.Count -ne 1) { throw 'Expected one current-user PDF Minimal ARP entry' }
+          $entry = $entries[0]
+          $entry | Select-Object DisplayName,Publisher,DisplayVersion,PSChildName | ConvertTo-Json
+          if ($entry.DisplayVersion -ne '1.0.0' -or $entry.Publisher -cne 'pdfminimal' -or $entry.PSChildName -cne 'PDF Minimal') { throw 'Installed ARP metadata differs from observed 1.0.0 values' }
+          # Use the registered uninstaller; restrict it to the current user's local app directory.
+          $command = $entry.UninstallString
+          if ($command -match '^"([^"]+\.exe)"(?:\s|$)') { $uninstaller = $Matches[1] }
+          elseif ($command -match '^(.+?\.exe)(?:\s|$)') { $uninstaller = $Matches[1] }
+          else { throw 'Unrecognized registered uninstaller' }
+          $uninstaller = [IO.Path]::GetFullPath($uninstaller)
+          $prefix = [IO.Path]::GetFullPath($env:LOCALAPPDATA).TrimEnd('\')+'\'
+          if (-not $uninstaller.StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase) -or (Split-Path $uninstaller -Leaf) -ne 'uninstall.exe' -or -not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) { throw 'Unexpected uninstall path' }
+          Invoke-Bounded -File $uninstaller -Arguments @('/S') -Label 'silent-uninstall'
+          # NSIS uninstall.exe launches a temporary copy and can exit before removal is complete.
+          # Require actual removal, never delete registry entries or files to make the test pass.
+          $clock = [Diagnostics.Stopwatch]::StartNew()
+          do {
+            $remaining = @(Get-PdfMinimal)
+            $uninstallerExists = Test-Path -LiteralPath $uninstaller
+            if ($remaining.Count -eq 0 -and -not $uninstallerExists) { break }
+            Start-Sleep -Milliseconds 500
+          } while ($clock.Elapsed.TotalSeconds -lt 60)
+          if (@(Get-PdfMinimal).Count -ne 0 -or (Test-Path -LiteralPath $uninstaller)) {
+            Show-InstallDiagnostics
+            throw 'Silent uninstall did not remove the registry entry and registered uninstaller within 60 seconds'
+          }
+          Write-Host "NSIS asynchronous removal verified after $([math]::Round($clock.Elapsed.TotalSeconds,2)) seconds"
+          Write-Host 'OK — manifest installation, current-user registration and silent uninstallation.'

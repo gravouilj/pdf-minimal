@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+
+PackageIdentifier: Enjevenir.PDFMinimal
+PackageVersion: 1.0.0
+PackageLocale: en-US
+Publisher: Enjevenir
+PublisherUrl: https://enjevenir.vercel.app/
+PublisherSupportUrl: https://github.com/gravouilj/pdf-minimal/issues
+PackageName: PDF Minimal
+PackageUrl: https://github.com/gravouilj/pdf-minimal
+License: AGPL-3.0-only
+LicenseUrl: https://github.com/gravouilj/pdf-minimal/blob/v1.0.0/LICENSE
+ShortDescription: Free, open-source and unlimited local PDF tools.
+Description: Compress, merge, convert PDF pages to JPEG, convert images to PDF, and remove pages locally. No account, advertisements, subscriptions or document uploads. Voluntary contributions support development.
+Moniker: pdfminimal
+Tags:
+- pdf
+- compression
+- merge
+- offline
+- open-source
+ReleaseNotesUrl: https://github.com/gravouilj/pdf-minimal/releases/tag/v1.0.0
+InstallationNotes: Windows x64. Setup may download Microsoft WebView2 if missing. The installer is not commercially signed.
+ManifestType: defaultLocale
+ManifestVersion: 1.28.0
