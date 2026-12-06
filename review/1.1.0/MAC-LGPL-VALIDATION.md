@@ -1,0 +1,11 @@
+# Mac LGPL practical validation plan
+
+Scope: exact retained Mac DMG a29f17396815dfb5fa2ace6bf41aa86a8463f4ee863fea1f1ffc8156f72758cd. Do not edit the installed user's app or the retained DMG. No global security settings changes.
+
+1. Work with a separate copy of the exact app in a disposable local folder. Inventory Mach-O load commands for the Ghostscript executable and all bundled dylibs with otool -L; identify actual consumers of libidn.12.dylib and libintl.8.dylib in Contents/Resources/runtime/ghostscript/bin. Inspect codesign details and actual runtime library validation, rather than assuming an ad-hoc signature permits replacement.
+2. Use the already retained, exact Homebrew recipe and source inputs to build compatible modified libraries for ARM64 with the same install name and compatibility version. Preserve copyright notices and record build flags and patches. A byte-identical copied library is not a sufficient demonstration of user-modified replacement.
+3. Replace only the matching dylib in the disposable application copy, adjust the modified library's install name/dependencies as needed using documented developer tools, and locally sign the modified components/application if required by macOS. Do not bypass Gatekeeper globally or disable SIP. If the application has an enforcement mechanism preventing modification, investigate an alternative compliant relinking/source route instead of weakening security.
+4. Exercise Ghostscript and representative PDF compression with the modified library, confirming from its actual load behavior that the replacement was used, not a system or original library. Repeat independently for the second library. Record exact commands and observed results. Document the reproducible procedure for recipients, with applicable source and license notices.
+5. If the mechanism is not suitable under LGPL, assess the alternative corresponding source / relinkable materials route under LGPL 2.1 section 6 or LGPL 3 section 4, with qualified review. Do not declare compliance from dynamic linkage alone.
+
+Applicable terms: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html and https://www.gnu.org/licenses/lgpl-3.0.html . This plan has not been executed on the retained candidate. No rebuild or binary modification is authorized by it.

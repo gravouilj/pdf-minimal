@@ -58,3 +58,7 @@ Local usage after downloading both **sources.zip** files from the unpublished dr
 ## Local archive check completed
 
 Both retained source archives passed the founder's local inspection on 2026-12-06. See [specific findings and pinned MPL source references](LOCAL-ARCHIVE-FINDINGS.md). This supersedes the pending local archive inspection step, not the remaining manual licensing decisions. Do not request identical integrity checks again.
+
+## Targeted follow-up
+
+[Notice supplement](NOTICES-SUPPLEMENT.md), [Mac replacement validation plan](MAC-LGPL-VALIDATION.md) and [Windows redistribution decision questions](WINDOWS-REDISTRIBUTION-DECISION.md) are prepared. The separate public-source workflow verifies five MPL crates and exact GNU source tarballs against pinned digests and compares notice texts; it does not download the private draft, publish or rebuild. Until its result is confirmed, only upstream tag retrieval is established. The Mac validation plan and Windows grant/acceptance review remain open.
