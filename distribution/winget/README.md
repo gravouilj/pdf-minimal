@@ -2,7 +2,7 @@
 
 Proposed stable ID: `Enjevenir.PDFMinimal`. Moniker: `pdfminimal`. The three manifests are under `manifests/e/Enjevenir/PDFMinimal/1.0.0/`. Copy only that package/version directory to the official community repository's matching location once approved. Do not copy this README or other project files into the Microsoft PR.
 
-The public 1.0.0 Windows installer URL and SHA-256 were verified against GitHub release metadata on 2026-12-05. The v1.0.0 Tauri configuration specifies NSIS currentUser and the online WebView2 bootstrapper. Microsoft's current PR template requests schema 1.28.0. These are draft manifests; publisher metadata in installed Apps & Features has not yet been verified. In particular Tauri has no explicit bundle publisher in the tagged config. Check the actual installer, then adjust Publisher/AppsAndFeaturesEntries to match observed registry values; do not guess a ProductCode.
+The public 1.0.0 Windows installer URL and SHA-256 were verified against GitHub release metadata on 2026-12-05. The v1.0.0 Tauri configuration specifies NSIS currentUser and the online WebView2 bootstrapper. Microsoft's current PR template requests schema 1.28.0. The exact public EXE was installed directly on a disposable Windows runner in run 47641671303. Observed ARP: DisplayName `PDF Minimal`, Publisher `pdfminimal`, DisplayVersion `1.0.0`, key `PDF Minimal` in HKCU. AppsAndFeaturesEntries now records the observed name and publisher, while the package's public publisher remains Enjevenir. No guessed MSI ProductCode; DisplayVersion matches PackageVersion and is omitted. Manifest validation must be repeated after the change.
 
 ## Before external submission
 
@@ -32,3 +32,7 @@ References:
 - https://github.com/microsoft/winget-pkgs/blob/master/.github/PULL_REQUEST_TEMPLATE.md
 
 No external Microsoft submission has been made. Framalibre, AlternativeTo and MacUpdate are reported by the project owner as submitted, awaiting validation.
+
+## 2026-12-06 failure investigation
+
+Run [47641671303](https://github.com/gravouilj/pdf-minimal/actions/runs/47641671303) validated the manifests and installer hash. Direct NSIS /S created the expected ARP record, but the test checked removal immediately after the initial uninstaller exited. NSIS normally starts a temporary child copy: https://nsis.sourceforge.io/When_I_use_ExecWait_uninstaller.exe_it_doesn%27t_wait_for_the_uninstaller%3F . The revised test waits at most 60 seconds for real ARP and registered uninstaller removal; no artificial cleanup or success override. This is a plausible explanation, not a confirmed fix until the new run passes. WinGet verified the SHA-256 and invoked /S, then reached the 300-second timeout. The old diagnostic filtered by name and omitted at least one child process. The revised diagnostic records descendants regardless of name, relevant security/runtime processes and window titles on the disposable runner, elevation context and process exit timing. No security bypass, switch override or longer install timeout. Keep the 1.0.0 binary, hashes and releases unchanged. Prefer validating the exact final 1.1.0 installer before wider distribution; no claim that its existing build validation establishes WinGet compatibility. Redistribution review remains open.

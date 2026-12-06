@@ -79,11 +79,23 @@ jobs:
             } | Where-Object { $_.DisplayName -eq 'PDF Minimal' })
           }
           if (@(Get-PdfMinimal).Count -ne 0) { throw 'Unexpected previous installation' }
-          function Show-InstallDiagnostics {
-            Write-Host 'Relevant running processes:'
-            Get-CimInstance Win32_Process | Where-Object {
-              $_.Name -match '^(winget|PDF-Minimal-1\.0\.0-Windows-x64|setup|MicrosoftEdgeWebview2Setup|MicrosoftEdgeUpdate|uninstall|PDF Minimal)\.exe$'
-            } | Select-Object Name,ProcessId,ParentProcessId | Format-Table | Out-String | Write-Host
+          function Show-InstallDiagnostics([int]$RootProcessId = 0) {
+            Write-Host "Relevant running processes (root PID $RootProcessId):"
+            $all = @(Get-CimInstance Win32_Process)
+            $ids = [System.Collections.Generic.HashSet[int]]::new()
+            if ($RootProcessId -gt 0) { [void]$ids.Add($RootProcessId) }
+            do {
+              $before = $ids.Count
+              foreach ($p in $all) {
+                if ($ids.Contains([int]$p.ParentProcessId)) { [void]$ids.Add([int]$p.ProcessId) }
+              }
+            } while ($ids.Count -gt $before)
+            $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+            $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+            Write-Host "Runner token elevated: $($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))"
+            $all | Where-Object { $ids.Contains([int]$_.ProcessId) -or $_.Name -match '(?i)winget|pdf.?minimal|webview|smartscreen|consent|appinstaller|uninstall|^~ns' } | Select-Object Name,ProcessId,ParentProcessId,SessionId,ExecutablePath | Format-List | Out-String | Write-Host
+            Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -and ($ids.Contains([int]$_.Id) -or $_.ProcessName -match '(?i)winget|pdf.?minimal|webview|smartscreen|consent|appinstaller|uninstall') } | Select-Object ProcessName,Id,MainWindowTitle | Format-List | Out-String | Write-Host
+            Write-Host 'WinGet log excerpts:'
             $dirs = @(
               (Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\DiagOutputDir'),
               (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\DiagOutputDir')
@@ -104,15 +116,17 @@ jobs:
             $stdout = Join-Path $env:RUNNER_TEMP "$Label-stdout.txt"
             $stderr = Join-Path $env:RUNNER_TEMP "$Label-stderr.txt"
             $process = Start-Process -FilePath $File -ArgumentList $Arguments -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
+            $clock = [Diagnostics.Stopwatch]::StartNew()
             if (-not $process.WaitForExit(300000)) {
               Write-Host "$Label timed out after 300 seconds"
-              Show-InstallDiagnostics
+              Show-InstallDiagnostics -RootProcessId $process.Id
               & taskkill.exe /PID $process.Id /T /F | Out-Host
               foreach ($log in @($stdout,$stderr)) { if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 50 } }
               throw "$Label timed out"
             }
             foreach ($log in @($stdout,$stderr)) { if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 80 | Write-Host } }
-            if ($process.ExitCode -ne 0) { Show-InstallDiagnostics; throw "$Label failed ($($process.ExitCode))" }
+            Write-Host "$Label exited with code $($process.ExitCode) after $([math]::Round($clock.Elapsed.TotalSeconds,2)) seconds"
+            if ($process.ExitCode -ne 0) { Show-InstallDiagnostics -RootProcessId $process.Id; throw "$Label failed ($($process.ExitCode))" }
           }
           if ($env:INSTALL_METHOD -eq 'winget') {
             winget settings --enable LocalManifestFiles
@@ -130,7 +144,7 @@ jobs:
           if ($entries.Count -ne 1) { throw 'Expected one current-user PDF Minimal ARP entry' }
           $entry = $entries[0]
           $entry | Select-Object DisplayName,Publisher,DisplayVersion,PSChildName | ConvertTo-Json
-          if ($entry.DisplayVersion -ne '1.0.0') { throw 'Unexpected installed version' }
+          if ($entry.DisplayVersion -ne '1.0.0' -or $entry.Publisher -cne 'pdfminimal' -or $entry.PSChildName -cne 'PDF Minimal') { throw 'Installed ARP metadata differs from observed 1.0.0 values' }
           # Use the registered uninstaller; restrict it to the current user's local app directory.
           $command = $entry.UninstallString
           if ($command -match '^"([^"]+\.exe)"(?:\s|$)') { $uninstaller = $Matches[1] }
@@ -140,5 +154,18 @@ jobs:
           $prefix = [IO.Path]::GetFullPath($env:LOCALAPPDATA).TrimEnd('\')+'\'
           if (-not $uninstaller.StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase) -or (Split-Path $uninstaller -Leaf) -ne 'uninstall.exe' -or -not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) { throw 'Unexpected uninstall path' }
           Invoke-Bounded -File $uninstaller -Arguments @('/S') -Label 'silent-uninstall'
-          if (@(Get-PdfMinimal).Count -ne 0) { throw 'Silent uninstall did not remove the registry entry' }
+          # NSIS uninstall.exe launches a temporary copy and can exit before removal is complete.
+          # Require actual removal, never delete registry entries or files to make the test pass.
+          $clock = [Diagnostics.Stopwatch]::StartNew()
+          do {
+            $remaining = @(Get-PdfMinimal)
+            $uninstallerExists = Test-Path -LiteralPath $uninstaller
+            if ($remaining.Count -eq 0 -and -not $uninstallerExists) { break }
+            Start-Sleep -Milliseconds 500
+          } while ($clock.Elapsed.TotalSeconds -lt 60)
+          if (@(Get-PdfMinimal).Count -ne 0 -or (Test-Path -LiteralPath $uninstaller)) {
+            Show-InstallDiagnostics
+            throw 'Silent uninstall did not remove the registry entry and registered uninstaller within 60 seconds'
+          }
+          Write-Host "NSIS asynchronous removal verified after $([math]::Round($clock.Elapsed.TotalSeconds,2)) seconds"
           Write-Host 'OK — manifest installation, current-user registration and silent uninstallation.'
