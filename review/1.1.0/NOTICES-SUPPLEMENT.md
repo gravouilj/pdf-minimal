@@ -7,7 +7,7 @@ PDF Minimal 1.1.0, exact build d96616976b40a75f04c2abff123efffb7bc3b606. This su
 - GNU libintl from gettext 1.0 (libintl.8.dylib), copyright as in its source headers, including Free Software Foundation, Inc. LGPL-2.1-or-later; see gettext-1.0-LGPL-2.1.txt. Corresponding source: retained Mac sources ZIP → homebrew-sources.zip → sources/gettext-1.0/85d99b79c981-gettext-1.0.tar.gz. Exact recipe: recipes/gettext-1.0/gettext.rb.
 - GNU libidn 1.44 (libidn.12.dylib), copyright as in its source headers and embedded data notices. The C library is offered under LGPL-3.0-or-later or GPL-2.0-or-later. For this LGPL review, retain the LGPLv3 and GPLv3 texts together, as well as upstream alternative terms and notices. Corresponding source: retained Mac sources ZIP → homebrew-sources.zip → sources/libidn-1.44/499608bab3a6-libidn-1.44.tar.gz. Exact recipe: recipes/libidn-1.44/libidn.rb.
 
-Recipients retain the modification, redistribution and reverse-engineering rights for debugging library modifications provided by the applicable licenses. PDF Minimal's AGPL terms do not remove these rights. The shared-library/relinking route for the shipped candidate is not yet demonstrated; this notice must not be interpreted as satisfying that obligation on its own.
+Recipients retain the modification, redistribution and reverse-engineering rights for debugging library modifications provided by the applicable licenses. PDF Minimal's AGPL terms do not remove these rights. The shared-library replacement route for these two named libraries was demonstrated on the exact retained Mac candidate in run 47668955820. See [recipient instructions](MAC-LGPL-REPLACEMENT-GUIDE.md). This does not resolve other components or establish legal clearance.
 
 ## MPL source access
 

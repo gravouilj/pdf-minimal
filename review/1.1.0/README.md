@@ -62,3 +62,7 @@ Both retained source archives passed the founder's local inspection on 2026-12-0
 ## Targeted follow-up
 
 [Notice supplement](NOTICES-SUPPLEMENT.md), [Mac replacement validation plan](MAC-LGPL-VALIDATION.md) and [Windows redistribution decision questions](WINDOWS-REDISTRIBUTION-DECISION.md) are prepared. The separate public-source workflow verifies five MPL crates and exact GNU source tarballs against pinned digests and compares notice texts; it does not download the private draft, publish or rebuild. Until its result is confirmed, only upstream tag retrieval is established. The Mac validation plan and Windows grant/acceptance review remain open.
+
+## Confirmed practical replacement evidence and outstanding notices
+
+Run 47653788510 verified the five exact MPL crate archives and GNU source/notice matches. Run 47668955820 demonstrated both GNU replacements in a copied, locally signed app with the unchanged frozen worker and GUI startup. The local archive inspection and these replacement checks need not be repeated for the unchanged four assets. [Recipient instructions](MAC-LGPL-REPLACEMENT-GUIDE.md) and [draft Microsoft question](WINDOWS-LICENSING-QUESTION.md) are ready for review. Remaining: inspect exact native notices and source completeness, complete the source/notice supplement for distribution and resolve the Microsoft grant/acceptance issue. No release authorization.
