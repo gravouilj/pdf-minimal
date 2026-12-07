@@ -54,24 +54,38 @@ def inspect(src,work):
         out=work/"native";out.mkdir()
         expected=set(idx["worker_native_filenames"])
         seen=set()
-        for name in sorted(reader.toc):
-            leaf=pathlib.PurePosixPath(name.replace("\\","/")).name
-            if leaf not in expected:continue
-            require(leaf not in seen and re.fullmatch(r"[A-Za-z0-9_.+-]+",leaf),"Duplicate/unsafe native name")
+        aliases=0
+        for number,name in enumerate(sorted(reader.toc)):
+            normalized=name.replace("\\","/")
+            leaf=pathlib.PurePosixPath(normalized).name
+            # Same selection rule as the build's inspect-worker.py.
+            if not (re.search(r"\.(?:dylib|dll|pyd|so)(?:\.\d+)*$",leaf,re.I) or normalized.endswith("/Python")):continue
+            require(leaf in expected and re.fullmatch(r"[A-Za-z0-9_.+-]+",leaf),"Unexpected native entry")
             seen.add(leaf)
             data=reader.extract(name)
-            p=out/leaf;p.write_bytes(data)
-            links=run("otool","-L",p,capture_output=True).stdout.splitlines()[1:]
-            # Record actual printable version strings only, not a guessed mapping
-            # from an ABI filename. No execution of extracted native code.
-            version_lines=[]
+            kind=reader.toc[name][-1]
+            row={"entry":normalized,"name":leaf,"type":kind,"sha256":hashlib.sha256(data).hexdigest(),"links":[],"version_evidence":[]}
+            # PyInstaller has symbolic-link entries (type n), not just Mach-O
+            # binaries; preserve their target as text, never follow it.
+            if kind=="n":
+                require(len(data)<=4096,"Unexpected alias length")
+                row["alias_target"]=data.decode("utf-8").rstrip("\x00")
+                aliases+=1
+                result["native"].append(row)
+                continue
+            # Multiple framework paths can share a basename. Extract to a
+            # unique indexed file, never to an archive-supplied path.
+            p=out/(str(number)+"-"+leaf);p.write_bytes(data)
+            row["links"]=[x.strip() for x in run("otool","-L",p,capture_output=True).stdout.splitlines()[1:]]
             if re.search(r"crypto|ssl|lzma|zstd|imaging|avif|jpeg|lcms|tiff|webp|xcb|zlib|decimal|expat|ffi|bz2|Python",leaf,re.I):
                 lines=run("strings","-a",p,capture_output=True).stdout.splitlines()
                 pat=r"OpenSSL [0-9]+\.[0-9]+\.[0-9]+|(?:libjpeg-turbo|libtiff|Little CMS|libpng|libwebp|libavif|liblzma|XZ Utils|zlib-ng|Zstandard|libexpat|libffi|libmpdec|bzip2)[ /:-]+[0-9]+\.[0-9]+"
-                version_lines=sorted({x[:300] for x in lines if re.search(pat,x,re.I)})[:40]
-                if version_lines:print("Version evidence",leaf,json.dumps(version_lines),flush=True)
-            result["native"].append({"name":leaf,"sha256":hashlib.sha256(data).hexdigest(),"links":[x.strip() for x in links],"version_evidence":version_lines})
+                row["version_evidence"]=sorted({x[:300] for x in lines if re.search(pat,x,re.I)})[:40]
+                if row["version_evidence"] or re.search(r"crypto|ssl",leaf,re.I):
+                    print("Version evidence",normalized,json.dumps(row["version_evidence"]),flush=True)
+            result["native"].append(row)
         require(seen==expected,"Native inventory mismatch: "+str(sorted(expected-seen)))
+        print("Native archive records",len(result["native"]),"aliases",aliases,"unique filenames",len(seen),flush=True)
         result["status"]="Observed native files, load commands and version strings only. Source recipe names are not binary provenance proof."
         report=work/"NATIVE-EVIDENCE.json"
         report.write_text(json.dumps(result,indent=2,ensure_ascii=True)+"\n")
