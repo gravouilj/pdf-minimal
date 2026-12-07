@@ -8,6 +8,10 @@ permissions:
 jobs:
   inspect:
     if: github.repository == 'gravouilj/pdf-minimal' && github.ref == 'refs/heads/review/licenses-1.1.0'
+    # Draft release reads require contents: write on this repository.
+    # All steps below only read release assets; no release mutation.
+    permissions:
+      contents: write
     runs-on: macos-15
     timeout-minutes: 12
     steps:
