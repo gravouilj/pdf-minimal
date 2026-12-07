@@ -1,0 +1,36 @@
+name: Review retained Mac Ghostscript resources
+on:
+  push:
+    branches: ['review/licenses-1.1.0']
+    paths: ['.github/workflows/review-mac-ghostscript-resources.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.repository == 'gravouilj/pdf-minimal' && github.ref == 'refs/heads/review/licenses-1.1.0'
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.15.2'
+      - name: Download original candidate by asset ID
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/gravouilj/pdf-minimal/releases/470621686 --jq '.draft and .target_commitish == "d96616976b40a75f04c2abff123efffb7bc3b606"' | grep -x true
+          mkdir "$RUNNER_TEMP/retained"
+          gh api -H 'Accept: application/octet-stream' repos/gravouilj/pdf-minimal/releases/assets/838085335 > "$RUNNER_TEMP/retained/PDF-Minimal-1.1.0-macOS-arm64.dmg"
+          gh api -H 'Accept: application/octet-stream' repos/gravouilj/pdf-minimal/releases/assets/838085642 > "$RUNNER_TEMP/retained/PDF-Minimal-1.1.0-macOS-arm64-sources.zip"
+      - name: Inspect retained Ghostscript resources without executing binaries
+        run: python3 scripts/review-mac-ghostscript-resources.py "$RUNNER_TEMP/retained" "$RUNNER_TEMP/GHOSTSCRIPT-RESOURCE-EVIDENCE.json"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: mac-1.1.0-ghostscript-resource-evidence
+          path: ${{ runner.temp }}/GHOSTSCRIPT-RESOURCE-EVIDENCE.json
+          retention-days: 30
+          if-no-files-found: error
