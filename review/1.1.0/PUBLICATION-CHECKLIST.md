@@ -20,3 +20,7 @@ Exact release source: 077765e8c6dc3b814f5b65558d0c136b2b9feaf2. Files: src/updat
 - After actual publication, check from a genuine 1.0.0 installation on each released platform, verify correct release notes and download, manually install and check displayed version. No release fabricated to test this. The public API must remain at its existing fixed URL.
 
 The draft is still intentionally blocked. The owner performs the publication manually only after the applicable gates are met.
+
+## Additional preparation
+
+An additional review notice ZIP is prepared separately from the four unchanged assets. It contains the source-access guide, pinned MPL links, additional license texts, original checksums, and the tested Mac replacement script. Its filename begins with PDF-Minimal-1.1.0-review-notice-supplement; it is NOT the final complete recipient package. The draft retains its warning. The API has also returned the placeholder tag untagged-89a94c0e64b9636f9b33 for this draft. At actual release approval, explicitly confirm tag v1.1.0 and exact target d96616976b40a75f04c2abff123efffb7bc3b606; never publish the placeholder. Do not remove the review warning until the actual release gates are resolved. No new release or test rebuild.

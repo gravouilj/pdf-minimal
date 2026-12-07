@@ -1,0 +1,57 @@
+name: Attach additional 1.1.0 review notices
+on:
+  push:
+    branches: ['review/licenses-1.1.0']
+    paths:
+      - '.github/workflows/attach-1.1.0-review-notices.yml'
+      - 'scripts/package-1.1.0-review-notices.py'
+      - 'review/1.1.0/RECIPIENT-SOURCE-GUIDE.md'
+permissions:
+  contents: read
+jobs:
+  supplement:
+    if: github.repository == 'gravouilj/pdf-minimal' && github.ref == 'refs/heads/review/licenses-1.1.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Assemble additional review notices without rebuilding
+        run: |
+          set -euo pipefail
+          expected=$(git show ae7d45e018258edf70077a918cf4a43f329f12e1:scripts/review-mac-lgpl-replacement.py | sha256sum | cut -d' ' -f1)
+          python3 scripts/package-1.1.0-review-notices.py "$RUNNER_TEMP/PDF-Minimal-1.1.0-review-notice-supplement.zip" "$expected"
+      - name: Attach supplement only to exact unpublished draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          endpoint='repos/gravouilj/pdf-minimal/releases/470621686'
+          expected=[["PDF-Minimal-1.1.0-macOS-arm64.dmg","a29f17396815dfb5fa2ace6bf41aa86a8463f4ee863fea1f1ffc8156f72758cd",838085335],["PDF-Minimal-1.1.0-macOS-arm64-sources.zip","96816fdd51df78b8e50c468cbacaa6058e79683a52d19b97889fe412694d8bd3",838085642],["PDF-Minimal-1.1.0-Windows-x64.exe","58a3a6edf6004341fdf5841c32be9eb329790c858356f59dcb5e457604128f8c",838092661],["PDF-Minimal-1.1.0-Windows-x64-sources.zip","580bf88840cc2a7e3e6ebd6439057e00815901125e95f1b14e6ed8a691e5f520",838092842]]
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'PDF-Minimal-1.1.0-review-notice-supplement.zip'
+          h=hashlib.sha256(p.read_bytes()).hexdigest()
+          def get():
+              return json.loads(subprocess.check_output(['gh','api',endpoint],text=True))
+          def guard(r):
+              assert r['id']==470621686 and r['draft'] is True and r['prerelease'] is False
+              assert r['target_commitish']=='d96616976b40a75f04c2abff123efffb7bc3b606'
+              assert r['tag_name'] in ('v1.1.0','untagged-89a94c0e64b9636f9b33')
+              assert 'DO NOT PUBLISH YET' in r['body']
+              original=[a for a in r['assets'] if a['name']!=p.name]
+              assert sorted((a['name'],a['digest'],a['id'],a['state']) for a in original)==sorted((n,'sha256:'+d,i,'uploaded') for n,d,i in expected)
+              extra=[a for a in r['assets'] if a['name']==p.name]
+              assert len(extra)<=1 and all(a['state']=='uploaded' and a['digest']=='sha256:'+h for a in extra)
+              return extra
+          before=get();extra=guard(before)
+          if not extra:
+              upload=before['upload_url'].split('{')[0]
+              assert upload=='https://uploads.github.com/repos/gravouilj/pdf-minimal/releases/470621686/assets'
+              subprocess.run(['gh','api','--method','POST',upload+'?name='+p.name,'-H','Content-Type: application/zip','--input',str(p)],check=True,stdout=subprocess.DEVNULL)
+          after=get();assert guard(after)
+          print('Supplement attached',p.name,h,'draft remains unpublished; original four assets unchanged')
+          PY
