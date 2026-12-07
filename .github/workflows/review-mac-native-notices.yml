@@ -1,0 +1,39 @@
+name: Inspect retained Mac native notice provenance
+on:
+  push:
+    branches: ['review/licenses-1.1.0']
+    paths:
+      - 'scripts/review-mac-native-notices.py'
+      - '.github/workflows/review-mac-native-notices.yml'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.repository == 'gravouilj/pdf-minimal' && github.ref == 'refs/heads/review/licenses-1.1.0'
+    runs-on: macos-15
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.15.2'
+      - name: Read exact retained Mac files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/gravouilj/pdf-minimal/releases/470621686 --jq '.draft and .tag_name == "v1.1.0" and .target_commitish == "d96616976b40a75f04c2abff123efffb7bc3b606"')" = true
+          mkdir "$RUNNER_TEMP/retained"
+          gh release download v1.1.0 --repo gravouilj/pdf-minimal --pattern PDF-Minimal-1.1.0-macOS-arm64.dmg --pattern PDF-Minimal-1.1.0-macOS-arm64-sources.zip --dir "$RUNNER_TEMP/retained"
+      - name: Inspect exact frozen worker
+        run: python3 scripts/review-mac-native-notices.py prepare "$RUNNER_TEMP/retained" "$RUNNER_TEMP/native-review"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: 1.1.0-mac-native-evidence
+          path: ${{ runner.temp }}/native-review/NATIVE-EVIDENCE.json
+          retention-days: 30
+          if-no-files-found: error
