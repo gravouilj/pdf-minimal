@@ -1,0 +1,9 @@
+# Owner publication decision — PDF Minimal 1.1.0
+
+2026-12-07. The owner explicitly requested completion and publication of version 1.1 following the preceding disclosure of unresolved compliance questions. This supersedes the earlier internal instruction that publication be performed manually by the owner after further review. It does not establish missing third-party rights, accept external agreements or constitute legal certification.
+
+The retained application build is d96616976b40a75f04c2abff123efffb7bc3b606. Preserve both original installers and matching source ZIPs and their exact digests; publish the existing draft as stable v1.1.0, with updated additional notices and honest disclosure. The previous internal review supplement is retained as historical, not the current supplement. No rebuild or change to v1.0.0, no Apple notarization or paid membership, no change to license (AGPL-3.0-only).
+
+Technical review: both candidates built and automated tests passed; the founder used the Mac application; corrected Mac resource inspection matched 534/559 files, including all 95 supplemental font files. Remaining uncertainties: exact SDK-derived binding rights and copyright attribution; Microsoft CRT redistribution grant and downstream conditions; source/notice completeness including 25 .upp settings and JPEG XR source scope; Windows independent interactive/offline test not confirmed. No legal opinion or vendor grant has been obtained; no conclusion of infringement or compliance certification is asserted. Preserve the review records, and do not claim these points are solved.
+
+Publication should trigger only the existing optional update mechanism; no forced install. Verify public tag, release state and asset digests after publication. This record documents the owner's release instruction and known limitations, not a guarantee of legal compliance.
