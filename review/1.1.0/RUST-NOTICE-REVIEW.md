@@ -22,3 +22,7 @@ All five objc2 revisions recorded by the collector have the same LICENSE.md blob
 ## Distribution decisions
 
 The original 19 unique separate-file gaps now have upstream license references or recovered root/package notices. No need to search for a nonexistent standalone selectors license again. Before release, assemble an accompanying durable notices supplement with the original archive notices, actual copyright texts and the verified source-access references. The artifact is evidence, not the public source offer. Other native components and Microsoft redistribution remain open. No installer changes.
+
+## Correction after reading actual artifacts
+
+The two files originally counted as separate objc2-foundation notices are src/copying.rs and src/tests/copying.rs, implementing/testing NSCopying. They are source code, not license texts. This was a false positive of the filename-based collector. The common objc2 LICENSE.md was genuinely recovered at the exact revisions; it states licensing alternatives and Apple SDK caveat, but does not itself reproduce all applicable copyright and MIT terms. Do not count those two source files as notices. All 19 unique flagged crates have an identified upstream licensing route; full attribution and platform-specific rights still require resolution.
