@@ -22,3 +22,18 @@ Original Mac job log https://github.com/gravouilj/pdf-minimal/actions/runs/47563
 - Retain exact corresponding sources and relevant build/relocation scripts with durable equivalent recipient access. Verify recipient notice for embedded CMaps and any other separately licensed resources.
 - Review user/system font handling separately from shipped font files. Do not package proprietary OS fonts.
 - Keep the independent, non-notarized Mac distribution choice; the Apple SDK-derived content question and Windows CRT grant remain separate gates. No new build, no asset changes and no release publication. The release's attached review supplement is not updated by this branch-only record.
+
+
+## Exact Mac inspection — 2026-12-07
+
+Run [47838136173](https://github.com/gravouilj/pdf-minimal/actions/runs/47838136173) succeeded; artifact 16066768207 was downloaded and its ZIP SHA-256 verified as f97f7320b12534a29a323fdade374be58684d2c1e0d63f546f23563a678e19c8. Both original candidate hashes checked before inspection; no application execution. The retained DMG has 559 on-disk files in the scoped resource folders: 293 Resource, 157 lib, 95 fonts, 14 iccprofiles. 439 exact source-content matches, including all 181 CMap files, all 293 Resource files, all 14 ICC files and 132 lib files. The 25 unmatched lib files are .upp printer parameter files. The initial source parser missed the separate flat fonts archive; the 95 unmatched fonts are not evidence of missing source. The exact retained Homebrew recipe (SHA-256 ea188b4003cad4dca3ac7b46dd56391d04cfe506da0a7b9ed86277) uses --disable-compile-inits and installs ghostscript-fonts-std-8.11.tar.gz separately. Both same-version GhostPDL and legacy font archives are in the retained source ZIP. Corrected parser handles flat or prefixed font entries; follow-up run is not yet a completed result. The legacy font license/exception must be assessed separately from current Resource/Font.
+
+### Adobe CMap notices
+
+All 181 installed CMap files match exact retained source bytes. The source inspector found 162 files with the 1990–2015 Adobe copyright header and 18 with the 1990–2017 header; the remaining Identity-UTF16-H is the explicit AGPL exception to the Adobe scope in the root license. Both distinct Adobe headers are preserved in notices/adobe-cmap-1990-2015.txt and notices/adobe-cmap-1990-2017.txt, extracted from the exact upstream tag's Resource/CMap/78-EUC-H and Resource/CMap/Adobe-CNS1-7 respectively. The retained archive evidence fingerprints of newline-joined original header lines (without final LF) are d047bb068696cfa10f920d509ab5d7723671973de73e12f8f5f0c11146461f83 and 852d5919fc97d6c764f6f06f45874d55f7875859f40f5746e289c05824c4bfa0. Include both with the recipient distribution; no claim that every other notice is complete.
+
+### JPEG XR
+
+All 24 scoped native files returned success for nm and strings (48 checks), with zero matching JPEG XR markers. The gs dynamic load list shows no separately named JPEG XR library. Exact upstream xps/xps.mak links jpegxr.dev into the XPS target. The retained source archive does contain JPEG XR source files (47 paths captured by the original parser); source inclusion is not binary inclusion. These observations reduce the concern for the Mac Ghostscript executable, but do not prove absence of all static code or confer rights to redistribute the JPEG XR source files. Review source archive scope and specific license before public distribution. Windows remains unexamined by this check.
+
+No paid license, notarization, binary change, or release publication. The two Adobe notices are on the review branch only and not yet in the attached review supplement.
