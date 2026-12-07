@@ -43,12 +43,14 @@ def inspect_sources(folder):
                 with hb.open(n) as stream, tarfile.open(fileobj=stream, mode="r|*") as t:
                     for m in t:
                         parts = PurePosixPath(m.name).parts
-                        if len(parts) < 2 or not m.isfile():
+                        if not parts or not m.isfile():
                             continue
                         relative = "/".join(parts[1:])
                         # Font resource tarball has flat members under fonts/.
                         if "ghostscript-fonts-std-8.11.tar.gz" in n:
-                            relative = "fonts/" + "/".join(parts[1:])
+                            relative = "fonts/" + parts[-1]
+                        elif len(parts) < 2:
+                            continue
                         if relative.startswith("jpegxr/"):
                             result["jpegxr_source_paths"].append(relative)
                         if relative.split("/")[0] not in KINDS or m.size > 16 * 1024 * 1024:
