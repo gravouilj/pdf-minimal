@@ -258,6 +258,8 @@ def compress_batch(q):
             result=run(request)
             row.update(status='saved' if result['saved'] else 'unchanged',
                        before=result['before'],bytes=result['bytes'])
+            if 'attempted_bytes' in result:
+                row['attempted_bytes']=result['attempted_bytes']
             if target is not None:
                 row['target_status']=result['target_status']
             if result['saved']:
@@ -344,7 +346,10 @@ def run(q):
                 status,best,_=compress_to_target(inputs[0],candidate,target,before)
                 target_info={'target_status':status,'target_bytes':target}
             if best>=before:
-                return {'saved':False,'before':before,'bytes':before,'message':'Ce niveau ne réduit pas le fichier. L’original est conservé.',**target_info}
+                # Report the measured candidate, not an invented gain. Target mode's
+                # best includes the original and may not correspond to a generated file.
+                attempted={'attempted_bytes':best} if target is None else {}
+                return {'saved':False,'before':before,'bytes':before,'message':'Ce niveau ne réduit pas le fichier. L’original est conservé.',**attempted,**target_info}
             chosen=candidate
             compression_before=before
         else:

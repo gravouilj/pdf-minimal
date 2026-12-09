@@ -49,6 +49,21 @@ class BatchTests(unittest.TestCase):
                 engine.compress_batch({'paths':['missing.pdf'],'destination':td,'level':'unknown'})
             self.assertEqual(list(Path(td).iterdir()),[])
 
+class AdviceResultTests(unittest.TestCase):
+    def test_candidate_size_reported_without_saving_or_changing_original(self):
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/'source.pdf';p.write_bytes(b'x'*100)
+            out=Path(td)/'result.pdf'
+            def fake_compress(src,dst,level,custom):
+                self.assertEqual(src,p)
+                dst.write_bytes(b'y'*120)
+            with patch.object(engine,'compress_file',side_effect=fake_compress):
+                result=engine.run({'op':'compress','paths':[str(p)],'destination':str(out),'level':'maximum'})
+            self.assertFalse(result['saved'])
+            self.assertEqual((result['before'],result['bytes'],result['attempted_bytes']),(100,100,120))
+            self.assertFalse(out.exists())
+            self.assertEqual(p.read_bytes(),b'x'*100)
+
 class TargetTests(unittest.TestCase):
     def test_first_success_and_original_input(self):
         with tempfile.TemporaryDirectory() as td:

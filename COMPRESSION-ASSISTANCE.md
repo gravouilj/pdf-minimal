@@ -1,0 +1,5 @@
+# Compression assistance (1.2 development)
+
+The user-facing fallback is offered after a successful processing operation that did not reduce size, not on engine errors or when the target is already reached. It does not assert that every preset has been tried or that a document is a scan. Standard and custom no-gain responses expose the measured candidate size, but the original is never overwritten. The UI offers an explicit switch to 96 DPI custom settings with grayscale OFF; users can choose grayscale and 72 DPI, and must explicitly launch a new operation and select the output. Batch advice selects only unchanged inputs that did not already meet a target; previously saved and failed items are not retried. No new dependency, network access, updater or security setting.
+
+Remaining scope for 1.2: bounded metadata-based scan detection; distinct scan/JPEG quality workflow; text/OCR retention and readability evaluation; real macOS and Windows installer/UI verification. Do not promise guaranteed reduction or claim detection before implementing it. This branch is not a release and does not change application version metadata or the stable release.

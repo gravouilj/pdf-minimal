@@ -15,6 +15,11 @@ export const languages = {
 };
 export const messages = {
   "fr": {
+    "adviceTitle": "Essayer une autre compression",
+    "adviceWhy": "Le PDF peut déjà être optimisé ou contenir des images de scanner déjà compressées. Un autre réglage peut parfois réduire sa taille.",
+    "adviceQuality": "Essayez 96 DPI, puis 72 DPI si nécessaire. Les détails peuvent devenir moins lisibles. Les niveaux de gris restent facultatifs. Vérifiez le résultat ; les originaux sont conservés.",
+    "adviceAction": "Choisir les réglages personnalisés",
+    "adviceSize": "Original : {before} octets · Essai : {after} octets (non enregistré).",
     "chooseFolder": "Choisir un dossier",
     "includeSubfolders": "Inclure les sous-dossiers",
     "folderEmpty": "Aucun PDF trouvé dans le dossier sélectionné.",
@@ -154,6 +159,11 @@ export const messages = {
     "updateDetails": "Confidentialité et fonctionnement"
   },
   "en": {
+    "adviceTitle": "Try another compression setting",
+    "adviceWhy": "The PDF may already be optimized or contain compressed scanner images. Another setting may reduce its size.",
+    "adviceQuality": "Try 96 DPI, then 72 DPI if needed. Fine details may become less readable. Grayscale is optional. Check the result; originals are preserved.",
+    "adviceAction": "Choose custom settings",
+    "adviceSize": "Original: {before} bytes · Attempt: {after} bytes (not saved).",
     "chooseFolder": "Choose folder",
     "includeSubfolders": "Include subfolders",
     "folderEmpty": "No PDFs found in the selected folder.",
@@ -293,6 +303,11 @@ export const messages = {
     "updateDetails": "Privacy and how it works"
   },
   "es": {
+    "adviceTitle": "Probar otra compresión",
+    "adviceWhy": "El PDF puede estar ya optimizado o contener imágenes escaneadas comprimidas. Otro ajuste podría reducir su tamaño.",
+    "adviceQuality": "Pruebe 96 DPI y, si es necesario, 72 DPI. Los detalles pueden perder legibilidad. La escala de grises es opcional. Revise el resultado; se conservan los originales.",
+    "adviceAction": "Elegir ajustes personalizados",
+    "adviceSize": "Original: {before} bytes · Intento: {after} bytes (no guardado).",
     "chooseFolder": "Elegir carpeta",
     "includeSubfolders": "Incluir subcarpetas",
     "folderEmpty": "No se encontraron PDF en la carpeta seleccionada.",
@@ -432,6 +447,11 @@ export const messages = {
     "updateDetails": "Privacidad y funcionamiento"
   },
   "de": {
+    "adviceTitle": "Andere Komprimierung versuchen",
+    "adviceWhy": "Die PDF-Datei ist möglicherweise bereits optimiert oder enthält komprimierte Scans. Eine andere Einstellung kann die Größe reduzieren.",
+    "adviceQuality": "Versuchen Sie 96 DPI, bei Bedarf 72 DPI. Details können schlechter lesbar werden. Graustufen sind optional. Prüfen Sie das Ergebnis; Originale bleiben erhalten.",
+    "adviceAction": "Benutzerdefinierte Einstellungen wählen",
+    "adviceSize": "Original: {before} Byte · Versuch: {after} Byte (nicht gespeichert).",
     "chooseFolder": "Ordner auswählen",
     "includeSubfolders": "Unterordner einbeziehen",
     "folderEmpty": "Keine PDFs im ausgewählten Ordner gefunden.",
@@ -571,6 +591,11 @@ export const messages = {
     "updateDetails": "Datenschutz und Funktionsweise"
   },
   "it": {
+    "adviceTitle": "Provare un’altra compressione",
+    "adviceWhy": "Il PDF potrebbe essere già ottimizzato o contenere scansioni compresse. Un’altra impostazione potrebbe ridurne le dimensioni.",
+    "adviceQuality": "Provare 96 DPI, poi 72 DPI se necessario. I dettagli possono diventare meno leggibili. La scala di grigi è facoltativa. Verificare il risultato; gli originali sono conservati.",
+    "adviceAction": "Scegliere impostazioni personalizzate",
+    "adviceSize": "Originale: {before} byte · Tentativo: {after} byte (non salvato).",
     "chooseFolder": "Scegli cartella",
     "includeSubfolders": "Includi sottocartelle",
     "folderEmpty": "Nessun PDF trovato nella cartella selezionata.",
@@ -710,6 +735,11 @@ export const messages = {
     "updateDetails": "Privacy e funzionamento"
   },
   "pt": {
+    "adviceTitle": "Experimentar outra compressão",
+    "adviceWhy": "O PDF pode já estar otimizado ou conter imagens digitalizadas comprimidas. Outra configuração pode reduzir o tamanho.",
+    "adviceQuality": "Experimente 96 DPI e, se necessário, 72 DPI. Os detalhes podem ficar menos legíveis. A escala de cinzentos é opcional. Verifique o resultado; os originais são preservados.",
+    "adviceAction": "Escolher configurações personalizadas",
+    "adviceSize": "Original: {before} bytes · Tentativa: {after} bytes (não guardada).",
     "chooseFolder": "Escolher pasta",
     "includeSubfolders": "Incluir subpastas",
     "folderEmpty": "Não foram encontrados PDFs na pasta selecionada.",
@@ -849,6 +879,11 @@ export const messages = {
     "updateDetails": "Privacidade e funcionamento"
   },
   "ja": {
+    "adviceTitle": "別の圧縮設定を試す",
+    "adviceWhy": "PDF がすでに最適化されているか、圧縮済みのスキャン画像が含まれている可能性があります。別の設定で縮小できる場合があります。",
+    "adviceQuality": "96 DPI を試し、必要なら 72 DPI を選択してください。細部が読みにくくなる場合があります。グレースケールは任意です。結果を確認してください。原本は保持されます。",
+    "adviceAction": "カスタム設定を選択",
+    "adviceSize": "原本: {before} バイト · 試行: {after} バイト（未保存）。",
     "chooseFolder": "フォルダーを選択",
     "includeSubfolders": "サブフォルダーを含める",
     "folderEmpty": "選択したフォルダーにPDFが見つかりませんでした。",
@@ -988,6 +1023,11 @@ export const messages = {
     "updateDetails": "プライバシーと動作について"
   },
   "zh-Hans": {
+    "adviceTitle": "尝试其他压缩设置",
+    "adviceWhy": "PDF 可能已经优化，或包含已压缩的扫描图像。其他设置可能减小文件大小。",
+    "adviceQuality": "先尝试 96 DPI，必要时使用 72 DPI。细节可能变得难以辨认。灰度转换为可选项。请检查结果；原文件会保留。",
+    "adviceAction": "选择自定义设置",
+    "adviceSize": "原文件：{before} 字节 · 尝试结果：{after} 字节（未保存）。",
     "chooseFolder": "选择文件夹",
     "includeSubfolders": "包含子文件夹",
     "folderEmpty": "所选文件夹中未找到 PDF。",
@@ -1127,6 +1167,11 @@ export const messages = {
     "updateDetails": "隐私和工作方式"
   },
   "zh-Hant": {
+    "adviceTitle": "嘗試其他壓縮設定",
+    "adviceWhy": "PDF 可能已經最佳化，或包含已壓縮的掃描影像。其他設定可能縮小檔案。",
+    "adviceQuality": "先嘗試 96 DPI，必要時使用 72 DPI。細節可能變得難以辨識。灰階轉換為選用項目。請檢查結果；原始檔案會保留。",
+    "adviceAction": "選擇自訂設定",
+    "adviceSize": "原始檔案：{before} 位元組 · 嘗試結果：{after} 位元組（未儲存）。",
     "chooseFolder": "選擇資料夾",
     "includeSubfolders": "包含子資料夾",
     "folderEmpty": "所選資料夾中未找到 PDF。",
@@ -1266,6 +1311,11 @@ export const messages = {
     "updateDetails": "隱私與運作方式"
   },
   "ar": {
+    "adviceTitle": "جرّب إعداد ضغط آخر",
+    "adviceWhy": "قد يكون ملف PDF محسّنًا مسبقًا أو يحتوي على صور ممسوحة ضوئيًا ومضغوطة. قد يقلل إعداد آخر حجمه.",
+    "adviceQuality": "جرّب 96 DPI ثم 72 DPI عند الحاجة. قد تصبح التفاصيل أقل وضوحًا. التدرج الرمادي اختياري. تحقق من النتيجة؛ يتم الاحتفاظ بالملفات الأصلية.",
+    "adviceAction": "اختيار الإعدادات المخصصة",
+    "adviceSize": "الأصل: {before} بايت · المحاولة: {after} بايت (لم تُحفظ).",
     "chooseFolder": "اختيار مجلد",
     "includeSubfolders": "تضمين المجلدات الفرعية",
     "folderEmpty": "لم يتم العثور على ملفات PDF في المجلد المحدد.",
@@ -1405,6 +1455,11 @@ export const messages = {
     "updateDetails": "الخصوصية وطريقة العمل"
   },
   "hi": {
+    "adviceTitle": "अन्य संपीड़न सेटिंग आज़माएँ",
+    "adviceWhy": "PDF पहले से अनुकूलित हो सकता है या उसमें संपीड़ित स्कैन छवियाँ हो सकती हैं। अन्य सेटिंग आकार घटा सकती है।",
+    "adviceQuality": "96 DPI आज़माएँ, आवश्यकता हो तो 72 DPI। बारीक विवरण पढ़ना कठिन हो सकता है। ग्रेस्केल वैकल्पिक है। परिणाम जाँचें; मूल फ़ाइलें सुरक्षित रहती हैं।",
+    "adviceAction": "कस्टम सेटिंग चुनें",
+    "adviceSize": "मूल: {before} बाइट · प्रयास: {after} बाइट (सहेजा नहीं गया)।",
     "chooseFolder": "फ़ोल्डर चुनें",
     "includeSubfolders": "सबफ़ोल्डर शामिल करें",
     "folderEmpty": "चुने गए फ़ोल्डर में कोई PDF नहीं मिली।",
