@@ -64,7 +64,19 @@ def prepare(commit):
     if len(found)>1:
         fail('Ambiguous 1.2.0 release')
     if found:
-        data=validate_release(found[0],commit)
+        current=found[0]
+        # One-time recovery of the verified EMPTY draft from the failed first build.
+        if (current.get('id')==475363756 and current.get('draft') is True
+                and current.get('tag_name')==TAG and current.get('target_commitish')=='631f11a020a3114e386d20745a16b4f8942e2ce0'
+                and current.get('assets')==[] and commit!=current['target_commitish']):
+            prior=json.loads(gh('api',f'repos/{REPO}/actions/runs/48331013666'))
+            if prior.get('status')!='completed' or prior.get('conclusion')!='failure' or prior.get('head_sha')!=current['target_commitish']:
+                fail('Previous empty candidate build not confirmed failed')
+            again=json.loads(gh('api',f'repos/{REPO}/releases/475363756'))
+            if again.get('draft') is not True or again.get('assets')!=[] or again.get('tag_name')!=TAG or again.get('target_commitish')!=current['target_commitish']:
+                fail('Empty draft state changed')
+            current=json.loads(gh('api','--method','PATCH',f'repos/{REPO}/releases/475363756','-f','target_commitish='+commit))
+        data=validate_release(current,commit)
     else:
         data=validate_release(json.loads(gh('api','--method','POST',f'repos/{REPO}/releases',
             '-f','tag_name='+TAG,'-f','target_commitish='+commit,
