@@ -7,3 +7,7 @@ Remaining scope for 1.2: distinct scan/JPEG quality workflow; text/OCR retention
 ## Result layout and image hint
 
 Single and batch successful compression use one presentation model, shared dialog shell, green check only for all-success, same percentage and before/after sizes, original/output names, localized counts and support controls. Partial batches remain neutral. No-gain advice now detects large direct image resources (>=1 MP and both dimensions >=700 px) on at least half of up to eight sampled pages, without decoding pixels or extracting text; it is a heuristic, not proof of scanning or OCR. Unknown, nested or malformed resources fall back to generic advice. Tests include synthetic image PDF and blank PDF. No new dependency or release.
+
+## JPEG recompression and preview
+
+Optional custom JPEG modes use fixed QFactors and disable compressed-image passthrough. No user-controlled PostScript or arbitrary flags. JPEG mode compares extractable text per page before allowing any save; mismatch or extraction error refuses the operation. This is conservative, not a guarantee of OCR correctness or layout. First-page visual comparison is available after a successful single-file compression; uses the existing local preview operation only on explicit click. Original and compressed PDF remain on device. No comparison for batches yet. Synthetic hidden-text regression exercises real Ghostscript and verifies original bytes.

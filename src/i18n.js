@@ -15,6 +15,15 @@ export const languages = {
 };
 export const messages = {
   "fr": {
+    "jpegRecode": "Recompression JPEG",
+    "jpegDetail": "Détails",
+    "jpegBalanced": "Équilibrée",
+    "jpegSmall": "Taille réduite",
+    "jpegHint": "Facultatif : la recompression JPEG peut altérer les images et les petits caractères. Le texte extractible est comparé avant enregistrement.",
+    "textCheckFailed": "Le texte extractible n’a pas pu être conservé ou vérifié. L’original est intact.",
+    "compareFirst": "Comparer la première page",
+    "compareOriginal": "Original",
+    "compareOutput": "Compressé",
     "adviceImages": "De grandes images ont été repérées dans les ressources de pages échantillonnées. C’est fréquent dans les scans. Une résolution inférieure peut réduire leur taille.",
     "adviceTitle": "Essayer une autre compression",
     "adviceWhy": "Le PDF peut déjà être optimisé ou contenir des images de scanner déjà compressées. Un autre réglage peut parfois réduire sa taille.",
@@ -160,6 +169,15 @@ export const messages = {
     "updateDetails": "Confidentialité et fonctionnement"
   },
   "en": {
+    "jpegRecode": "JPEG recompression",
+    "jpegDetail": "Detail",
+    "jpegBalanced": "Balanced",
+    "jpegSmall": "Smaller size",
+    "jpegHint": "Optional: JPEG recompression may degrade images and fine text. Extractable text is compared before saving.",
+    "textCheckFailed": "Extractable text could not be preserved or verified. The original is intact.",
+    "compareFirst": "Compare first page",
+    "compareOriginal": "Original",
+    "compareOutput": "Compressed",
     "adviceImages": "Large images were found in sampled page resources. This is common in scans. Lower resolution may reduce their size.",
     "adviceTitle": "Try another compression setting",
     "adviceWhy": "The PDF may already be optimized or contain compressed scanner images. Another setting may reduce its size.",
@@ -305,6 +323,15 @@ export const messages = {
     "updateDetails": "Privacy and how it works"
   },
   "es": {
+    "jpegRecode": "Recompresión JPEG",
+    "jpegDetail": "Detalle",
+    "jpegBalanced": "Equilibrada",
+    "jpegSmall": "Menor tamaño",
+    "jpegHint": "Opcional: la recompresión JPEG puede degradar imágenes y letras pequeñas. Se compara el texto extraíble antes de guardar.",
+    "textCheckFailed": "No se pudo conservar o verificar el texto extraíble. El original está intacto.",
+    "compareFirst": "Comparar la primera página",
+    "compareOriginal": "Original",
+    "compareOutput": "Comprimido",
     "adviceImages": "Se encontraron imágenes grandes en los recursos de las páginas muestreadas. Es habitual en los escaneos. Una resolución menor puede reducir su tamaño.",
     "adviceTitle": "Probar otra compresión",
     "adviceWhy": "El PDF puede estar ya optimizado o contener imágenes escaneadas comprimidas. Otro ajuste podría reducir su tamaño.",
@@ -450,6 +477,15 @@ export const messages = {
     "updateDetails": "Privacidad y funcionamiento"
   },
   "de": {
+    "jpegRecode": "JPEG-Neukomprimierung",
+    "jpegDetail": "Details",
+    "jpegBalanced": "Ausgewogen",
+    "jpegSmall": "Kleinere Datei",
+    "jpegHint": "Optional: JPEG-Neukomprimierung kann Bilder und feinen Text verschlechtern. Extrahierbarer Text wird vor dem Speichern verglichen.",
+    "textCheckFailed": "Extrahierbarer Text konnte nicht erhalten oder geprüft werden. Das Original ist unverändert.",
+    "compareFirst": "Erste Seite vergleichen",
+    "compareOriginal": "Original",
+    "compareOutput": "Komprimiert",
     "adviceImages": "In den Ressourcen der geprüften Seiten wurden große Bilder gefunden. Das ist bei Scans häufig. Eine geringere Auflösung kann die Größe reduzieren.",
     "adviceTitle": "Andere Komprimierung versuchen",
     "adviceWhy": "Die PDF-Datei ist möglicherweise bereits optimiert oder enthält komprimierte Scans. Eine andere Einstellung kann die Größe reduzieren.",
@@ -595,6 +631,15 @@ export const messages = {
     "updateDetails": "Datenschutz und Funktionsweise"
   },
   "it": {
+    "jpegRecode": "Ricompressione JPEG",
+    "jpegDetail": "Dettagli",
+    "jpegBalanced": "Bilanciata",
+    "jpegSmall": "Dimensioni ridotte",
+    "jpegHint": "Facoltativo: la ricompressione JPEG può degradare immagini e testo minuto. Il testo estraibile viene confrontato prima del salvataggio.",
+    "textCheckFailed": "Impossibile conservare o verificare il testo estraibile. L’originale è intatto.",
+    "compareFirst": "Confronta la prima pagina",
+    "compareOriginal": "Originale",
+    "compareOutput": "Compresso",
     "adviceImages": "Sono state trovate immagini grandi nelle risorse delle pagine campionate. È comune nelle scansioni. Una risoluzione inferiore può ridurne le dimensioni.",
     "adviceTitle": "Provare un’altra compressione",
     "adviceWhy": "Il PDF potrebbe essere già ottimizzato o contenere scansioni compresse. Un’altra impostazione potrebbe ridurne le dimensioni.",
@@ -740,6 +785,15 @@ export const messages = {
     "updateDetails": "Privacy e funzionamento"
   },
   "pt": {
+    "jpegRecode": "Recompressão JPEG",
+    "jpegDetail": "Detalhe",
+    "jpegBalanced": "Equilibrada",
+    "jpegSmall": "Tamanho reduzido",
+    "jpegHint": "Opcional: a recompressão JPEG pode degradar imagens e texto pequeno. O texto extraível é comparado antes de guardar.",
+    "textCheckFailed": "Não foi possível preservar ou verificar o texto extraível. O original está intacto.",
+    "compareFirst": "Comparar a primeira página",
+    "compareOriginal": "Original",
+    "compareOutput": "Comprimido",
     "adviceImages": "Foram encontradas imagens grandes nos recursos das páginas analisadas. Isto é comum em digitalizações. Uma resolução inferior pode reduzir o tamanho.",
     "adviceTitle": "Experimentar outra compressão",
     "adviceWhy": "O PDF pode já estar otimizado ou conter imagens digitalizadas comprimidas. Outra configuração pode reduzir o tamanho.",
@@ -885,6 +939,15 @@ export const messages = {
     "updateDetails": "Privacidade e funcionamento"
   },
   "ja": {
+    "jpegRecode": "JPEG 再圧縮",
+    "jpegDetail": "詳細重視",
+    "jpegBalanced": "バランス",
+    "jpegSmall": "サイズ重視",
+    "jpegHint": "任意：JPEG 再圧縮で画像や細かい文字の品質が低下する場合があります。保存前に抽出可能なテキストを比較します。",
+    "textCheckFailed": "抽出可能なテキストの保持または確認ができませんでした。原本は変更されていません。",
+    "compareFirst": "最初のページを比較",
+    "compareOriginal": "原本",
+    "compareOutput": "圧縮後",
     "adviceImages": "抽出したページのリソースに大きな画像が見つかりました。スキャンでよく見られます。解像度を下げるとサイズを削減できる場合があります。",
     "adviceTitle": "別の圧縮設定を試す",
     "adviceWhy": "PDF がすでに最適化されているか、圧縮済みのスキャン画像が含まれている可能性があります。別の設定で縮小できる場合があります。",
@@ -1030,6 +1093,15 @@ export const messages = {
     "updateDetails": "プライバシーと動作について"
   },
   "zh-Hans": {
+    "jpegRecode": "JPEG 重新压缩",
+    "jpegDetail": "细节优先",
+    "jpegBalanced": "平衡",
+    "jpegSmall": "较小体积",
+    "jpegHint": "可选：JPEG 重新压缩可能降低图像和小字质量。保存前会比较可提取文本。",
+    "textCheckFailed": "无法保留或验证可提取文本。原文件保持不变。",
+    "compareFirst": "比较第一页",
+    "compareOriginal": "原文件",
+    "compareOutput": "压缩后",
     "adviceImages": "在抽样页面的资源中发现大图像。这在扫描件中很常见。降低分辨率可能减小文件大小。",
     "adviceTitle": "尝试其他压缩设置",
     "adviceWhy": "PDF 可能已经优化，或包含已压缩的扫描图像。其他设置可能减小文件大小。",
@@ -1175,6 +1247,15 @@ export const messages = {
     "updateDetails": "隐私和工作方式"
   },
   "zh-Hant": {
+    "jpegRecode": "JPEG 重新壓縮",
+    "jpegDetail": "細節優先",
+    "jpegBalanced": "平衡",
+    "jpegSmall": "較小體積",
+    "jpegHint": "選用：JPEG 重新壓縮可能降低影像和小字品質。儲存前會比較可擷取文字。",
+    "textCheckFailed": "無法保留或驗證可擷取文字。原始檔案保持不變。",
+    "compareFirst": "比較第一頁",
+    "compareOriginal": "原始檔案",
+    "compareOutput": "壓縮後",
     "adviceImages": "在抽樣頁面的資源中發現大型影像。這在掃描檔中很常見。降低解析度可能縮小檔案。",
     "adviceTitle": "嘗試其他壓縮設定",
     "adviceWhy": "PDF 可能已經最佳化，或包含已壓縮的掃描影像。其他設定可能縮小檔案。",
@@ -1320,6 +1401,15 @@ export const messages = {
     "updateDetails": "隱私與運作方式"
   },
   "ar": {
+    "jpegRecode": "إعادة ضغط JPEG",
+    "jpegDetail": "التفاصيل",
+    "jpegBalanced": "متوازن",
+    "jpegSmall": "حجم أصغر",
+    "jpegHint": "اختياري: قد تؤثر إعادة ضغط JPEG في الصور والنصوص الدقيقة. تتم مقارنة النص القابل للاستخراج قبل الحفظ.",
+    "textCheckFailed": "تعذر الحفاظ على النص القابل للاستخراج أو التحقق منه. الأصل سليم.",
+    "compareFirst": "مقارنة الصفحة الأولى",
+    "compareOriginal": "الأصل",
+    "compareOutput": "بعد الضغط",
     "adviceImages": "تم العثور على صور كبيرة في موارد الصفحات المختارة للفحص. هذا شائع في المستندات الممسوحة ضوئيًا. قد تقلل الدقة الأقل حجم الملف.",
     "adviceTitle": "جرّب إعداد ضغط آخر",
     "adviceWhy": "قد يكون ملف PDF محسّنًا مسبقًا أو يحتوي على صور ممسوحة ضوئيًا ومضغوطة. قد يقلل إعداد آخر حجمه.",
@@ -1465,6 +1555,15 @@ export const messages = {
     "updateDetails": "الخصوصية وطريقة العمل"
   },
   "hi": {
+    "jpegRecode": "JPEG पुनः संपीड़न",
+    "jpegDetail": "विवरण",
+    "jpegBalanced": "संतुलित",
+    "jpegSmall": "छोटा आकार",
+    "jpegHint": "वैकल्पिक: JPEG पुनः संपीड़न से छवियों और छोटे अक्षरों की गुणवत्ता घट सकती है। सहेजने से पहले निकाले जा सकने वाले पाठ की तुलना होती है।",
+    "textCheckFailed": "निकाले जा सकने वाले पाठ को सुरक्षित रखना या सत्यापित करना संभव नहीं हुआ। मूल फ़ाइल सुरक्षित है।",
+    "compareFirst": "पहले पृष्ठ की तुलना",
+    "compareOriginal": "मूल",
+    "compareOutput": "संपीड़ित",
     "adviceImages": "नमूने के तौर पर जाँचे गए पृष्ठों के संसाधनों में बड़ी छवियाँ मिलीं। यह स्कैन में आम है। कम रिज़ॉल्यूशन आकार घटा सकता है।",
     "adviceTitle": "अन्य संपीड़न सेटिंग आज़माएँ",
     "adviceWhy": "PDF पहले से अनुकूलित हो सकता है या उसमें संपीड़ित स्कैन छवियाँ हो सकती हैं। अन्य सेटिंग आकार घटा सकती है।",
@@ -1623,7 +1722,7 @@ export function translate(lang,key,vars={}) {
   const value = messages[lang]?.[key] ?? messages.en[key] ?? key;
   return value.replace(/\{(\w+)\}/g, (match,name)=>Object.hasOwn(vars,name)?String(vars[name]):match);
 }
-const errorKeys = ['badFormat','noGain','protected','signed','gsFail','destination','timeout','openFail','engineUnavailable','heicError'];
+const errorKeys = ['textCheckFailed','badFormat','noGain','protected','signed','gsFail','destination','timeout','openFail','engineUnavailable','heicError'];
 export function translateError(lang,error) {
   const raw=String(error);
   if(lang==='fr') return raw;

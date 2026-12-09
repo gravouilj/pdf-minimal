@@ -152,9 +152,11 @@ def custom_settings(q):
     if 'custom' not in q:
         return None
     c=q['custom']
-    if (not isinstance(c,dict) or set(c)!={'dpi','grayscale'}
+    if (not isinstance(c,dict) or set(c) not in ({'dpi','grayscale'},{'dpi','grayscale','jpeg'})
             or type(c['dpi']) is not int or c['dpi'] not in CUSTOM_RESOLUTIONS
             or type(c['grayscale']) is not bool):
+        raise UserError('Paramètres de compression invalides.')
+    if 'jpeg' in c and c['jpeg'] not in ('detail','balanced','small'):
         raise UserError('Paramètres de compression invalides.')
     if 'target_bytes' in q:
         raise UserError('Modes de compression incompatibles.')
@@ -174,10 +176,36 @@ def compression_args(level, custom=None):
         args.append('-sColorConversionStrategy=Gray')
     return args
 
+# Fixed, reviewed PostScript snippets only; no user-supplied command or expression.
+JPEG_QFACTORS={'detail':'0.5','balanced':'0.9','small':'1.5'}
+def jpeg_args(custom):
+    if not custom or 'jpeg' not in custom:
+        return []
+    factor=JPEG_QFACTORS[custom['jpeg']]
+    return ['-dAutoFilterColorImages=false','-dAutoFilterGrayImages=false',
+            '-dColorImageFilter=/DCTEncode','-dGrayImageFilter=/DCTEncode',
+            '-dPassThroughJPEGImages=false','-dPassThroughJPXImages=false',
+            '-c',f'<< /ColorImageDict << /QFactor {factor} /Blend 1 /HSamples [1 1 1 1] /VSamples [1 1 1 1] >> /GrayImageDict << /QFactor {factor} /Blend 1 >> >> setdistillerparams']
+
+def verify_extractable_text(original, result):
+    """Conservative per-page comparison, not a proof of OCR accuracy."""
+    try:
+        for a,b in zip(original.pages,result.pages,strict=True):
+            if ' '.join((a.extract_text() or '').split()) != ' '.join((b.extract_text() or '').split()):
+                return False
+        return True
+    except Exception:
+        return False
+
 def compress_file(p, out, level, custom=None):
-    count=len(reader(p).pages)
-    gs_run(['-sDEVICE=pdfwrite',*compression_args(level,custom),f'-sOutputFile={out}', '-f',str(p)])
-    if not out.is_file() or len(reader(out, edit=False).pages)!=count: raise UserError('Le PDF généré n’a pas passé le contrôle du nombre de pages.')
+    original=reader(p)
+    count=len(original.pages)
+    gs_run(['-sDEVICE=pdfwrite',*compression_args(level,custom),f'-sOutputFile={out}',*jpeg_args(custom), '-f',str(p)])
+    if not out.is_file(): raise UserError('Le PDF généré n’a pas passé le contrôle du nombre de pages.')
+    result=reader(out, edit=False)
+    if len(result.pages)!=count: raise UserError('Le PDF généré n’a pas passé le contrôle du nombre de pages.')
+    if custom and 'jpeg' in custom and not verify_extractable_text(original,result):
+        raise UserError('Le texte extractible n’a pas pu être conservé ou vérifié. L’original est intact.')
 
 def target_size(q):
     if 'target_bytes' not in q:

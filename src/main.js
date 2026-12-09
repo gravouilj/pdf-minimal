@@ -56,7 +56,7 @@ function updatesDialog(){return updateState.open&&!state.result?`<dialog id="upd
 
 const tabs=[['compress','↓','tabCompress'],['merge','⊕','tabMerge'],['convert','⇄','tabConvert'],['remove_pages','✂','tabPages']];
 const levels=[['maximum','max','maxDesc'],['recommended','rec','recDesc'],['light','light','lightDesc']];
-const state={tab:'compress',direction:'images_to_pdf',paths:[],level:'recommended',targetMode:false,targetMb:'2',customMode:false,customDpi:150,grayscale:false,recursive:false,compress:false,busy:false,drag:false,pages:0,remove:new Set(),preview:null,message:'',error:false,ready:null,heic:false,epoch:0,thumbStart:1,thumbs:{},thumbLoading:false,thumbError:false,result:null,supportNotice:'',advice:null};
+const state={tab:'compress',direction:'images_to_pdf',paths:[],level:'recommended',targetMode:false,targetMb:'2',customMode:false,customDpi:150,grayscale:false,jpegMode:'auto',recursive:false,compress:false,busy:false,drag:false,pages:0,remove:new Set(),preview:null,message:'',error:false,ready:null,heic:false,epoch:0,thumbStart:1,thumbs:{},thumbLoading:false,thumbError:false,result:null,supportNotice:'',advice:null};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const base=p=>p.split(/[\\/]/).pop();
 const stem=p=>base(p).replace(/\.[^.]+$/,'');
@@ -69,10 +69,10 @@ const disabled=()=>state.busy?'disabled':'';
 const targetBytes=()=>Math.floor(Number(state.targetMb)*1000000);
 const targetActive=()=>op()==='compress'&&state.targetMode;
 const customActive=()=>op()==='compress'&&state.customMode;
-const compressionRequest=()=>targetActive()?{target_bytes:targetBytes()}:customActive()?{custom:{dpi:state.customDpi,grayscale:state.grayscale}}:{};
+const compressionRequest=()=>targetActive()?{target_bytes:targetBytes()}:customActive()?{custom:{dpi:state.customDpi,grayscale:state.grayscale,...(state.jpegMode==='auto'?{}:{jpeg:state.jpegMode})}}:{};
 const validTarget=()=>!targetActive()||(Number.isSafeInteger(targetBytes())&&targetBytes()>=1&&targetBytes()<=1000000000000);
 const valid=()=>validTarget()&&!state.busy&&!state.thumbLoading&&state.paths.length>=(op()==='merge'?2:1)&&(op()!=='remove_pages'||(state.remove.size>0&&state.remove.size<state.pages));
-function reset(){state.advice=null;state.epoch++;state.paths=[];state.pages=0;state.remove=new Set();state.preview=null;state.message='';state.error=false;state.compress=false;state.targetMode=false;state.customMode=false;state.recursive=false;state.thumbStart=1;state.thumbs={};state.thumbLoading=false;state.thumbError=false;state.result=null;state.supportNotice='';}
+function reset(){state.advice=null;state.epoch++;state.paths=[];state.pages=0;state.remove=new Set();state.preview=null;state.message='';state.error=false;state.compress=false;state.targetMode=false;state.customMode=false;state.jpegMode='auto';state.recursive=false;state.thumbStart=1;state.thumbs={};state.thumbLoading=false;state.thumbError=false;state.result=null;state.supportNotice='';}
 function show(text,error=false){state.message=text;state.error=error;render();}
 const PAGE_BATCH=12;
 function pageGrid(){
@@ -99,7 +99,7 @@ function applyAdvice(){
  const selected=advicePaths(state.paths,advice);
  if(!selected.length)return;
  state.paths=selected;state.result=null;state.advice=null;state.message='';state.error=false;state.supportNotice='';
- state.targetMode=false;state.customMode=true;state.customDpi=96;state.grayscale=false;
+ state.targetMode=false;state.customMode=true;state.customDpi=96;state.grayscale=false;state.jpegMode='auto';
  render();app.querySelector('#custom-dpi')?.focus();
 }
 const targetLabel=status=>({already:'targetAlready',met:'targetMet',missed:'targetMissed'}[status]);
@@ -121,6 +121,23 @@ function resultDialog(){
  const reduction=r.compressed?resultGain(r.compression_before,r.bytes):'';
  return resultShell(title,`<p class="result-name" dir="auto">${esc(r.name)}</p><p>${detail} · ${mb(r.bytes)}</p>${r.operation==='remove_pages'?`<p>${t('removed',{n:r.removed})}</p>`:''}${reduction}${r.requestedCompression&&!r.compressed?`<p class="hint">${t('noExtraGain')}</p>`:''}`,true,true);
 }
+function comparePanel(r){
+ if(r.operation!=='compress'||!r.comparePaths)return '';
+ const c=r.comparison;
+ const body=c?.images?`<div class="compare-grid">${c.images.map((image,i)=>`<figure><figcaption>${t(i?'compareOutput':'compareOriginal')}</figcaption><img alt="${t(i?'compareOutput':'compareOriginal')}" src="data:image/jpeg;base64,${esc(image)}"></figure>`).join('')}</div>`:c?.loading?`<p class="hint" role="status">${t('loading')}</p>`:c?.error?`<p class="hint" role="status">${t('unavailable')}</p>`:'';
+ return `<section class="compare-panel"><button id="compare-first" ${c?.loading?'disabled':''}>${t('compareFirst')}</button>${body}</section>`;
+}
+async function compareFirst(){
+ const r=state.result;
+ if(!r?.comparePaths||r.comparison?.loading)return;
+ r.comparison={loading:true};render();
+ try{
+  const previews=await Promise.all(r.comparePaths.map(path=>api({op:'preview',paths:[path],page:1})));
+  if(state.result!==r)return;
+  r.comparison={images:previews.map(p=>p.image)};
+ }catch{if(state.result!==r)return;r.comparison={error:true};}
+ if(state.result===r){render();app.querySelector('#compare-first')?.focus();}
+}
 function compressionResultDialog(r){
  const s=compressionResult(r,base(state.paths[0]||''));
  const title=t(s.batch?'batchDone':'successCompress');
@@ -129,7 +146,7 @@ function compressionResultDialog(r){
   const detail=row.status==='saved'?t('batchSaved')+' · '+mb(row.before)+' → '+mb(row.bytes):row.status==='unchanged'?t('batchUnchanged'):t('batchFailed')+' · '+localizedError(row.error);
   return `<li><strong dir="auto">${esc(row.name)}</strong><small>${esc(detail)}</small>${!s.batch&&row.pages?`<small>${t('finalPages',{n:row.pages})}</small>`:''}${row.target_status?`<small>${t(targetLabel(row.target_status))}${!s.batch?' · '+mb(r.target_bytes):''}</small>`:''}${row.output?`<small dir="auto">${esc(row.output)}</small>`:''}</li>`;
  }).join('');
- const body=`<p class="result-summary">${summary}</p>${s.batch&&s.saved?`<p class="result-name" dir="auto">${esc(r.name)}</p>`:''}${resultGain(s.before,s.bytes)}<ol class="batch-results">${rows}</ol>${advicePanel(state.advice)}`;
+ const body=`<p class="result-summary">${summary}</p>${s.batch&&s.saved?`<p class="result-name" dir="auto">${esc(r.name)}</p>`:''}${resultGain(s.before,s.bytes)}<ol class="batch-results">${rows}</ol>${advicePanel(state.advice)}${comparePanel(r)}`;
  return resultShell(title,body,s.allSaved,s.saved>0);
 }
 function closeResult(){state.advice=null;state.result=null;state.supportNotice='';render();app.querySelector('#execute')?.focus();}
@@ -158,7 +175,7 @@ function render(){
  ${state.paths.length&&multi()?`<ol class="files">${state.paths.map((p,i)=>`<li><span dir="auto" title="${esc(base(p))}">${esc(base(p))}</span>${current!=='compress'?`<button data-move="${i},-1" ${state.busy||i===0?'disabled':''} aria-label="${t('up')}">↑</button><button data-move="${i},1" ${state.busy||i===state.paths.length-1?'disabled':''} aria-label="${t('down')}">↓</button>`:''}<button data-delete="${i}" ${disabled()} aria-label="${t('delete')}">×</button></li>`).join('')}</ol>`:''}
  ${current==='remove_pages'&&state.pages?pageGrid():''}
  ${['merge','images_to_pdf','remove_pages'].includes(current)?`<label class="opt"><input type="checkbox" id="compress-also" ${state.compress?'checked':''} ${disabled()}> ${t('also')}</label>`:''}
- ${showLevels?`<div class="levels"><h3>${current==='pdf_to_images'?t('jpegQuality'):t('level')}</h3>${(current==='compress'?[...levels,['target','targetMode','targetHint'],['custom','customMode','customHint']]:levels).map(([id,name,desc])=>{const selected=targetActive()?id==='target':customActive()?id==='custom':state.level===id;return `<label class="level ${selected?'chosen':''}"><input type="radio" name="level" value="${id}" ${selected?'checked':''} ${disabled()}><span><strong>${t(name)}</strong><small>${t(desc)}</small></span></label>`}).join('')}${targetActive()?`<label class="target-size" for="target-mb">${t('targetAmount')}<input id="target-mb" type="number" min="0.000001" max="1000000" step="any" value="${esc(state.targetMb)}" ${disabled()}><span>${lang==='fr'?'Mo':'MB'}</span></label>`:''}${customActive()?`<div class="custom-settings"><label for="custom-dpi">${t('customDpi')}<select id="custom-dpi" ${disabled()}>${[72,96,150,200,300].map(dpi=>`<option value="${dpi}" ${state.customDpi===dpi?'selected':''}>${dpi} DPI</option>`).join('')}</select></label><label class="opt"><input type="checkbox" id="custom-gray" ${state.grayscale?'checked':''} ${disabled()}> ${t('customGray')}</label><p class="hint">${t('customNotice')}</p></div>`:''}</div>`:''}
+ ${showLevels?`<div class="levels"><h3>${current==='pdf_to_images'?t('jpegQuality'):t('level')}</h3>${(current==='compress'?[...levels,['target','targetMode','targetHint'],['custom','customMode','customHint']]:levels).map(([id,name,desc])=>{const selected=targetActive()?id==='target':customActive()?id==='custom':state.level===id;return `<label class="level ${selected?'chosen':''}"><input type="radio" name="level" value="${id}" ${selected?'checked':''} ${disabled()}><span><strong>${t(name)}</strong><small>${t(desc)}</small></span></label>`}).join('')}${targetActive()?`<label class="target-size" for="target-mb">${t('targetAmount')}<input id="target-mb" type="number" min="0.000001" max="1000000" step="any" value="${esc(state.targetMb)}" ${disabled()}><span>${lang==='fr'?'Mo':'MB'}</span></label>`:''}${customActive()?`<div class="custom-settings"><label for="custom-dpi">${t('customDpi')}<select id="custom-dpi" ${disabled()}>${[72,96,150,200,300].map(dpi=>`<option value="${dpi}" ${state.customDpi===dpi?'selected':''}>${dpi} DPI</option>`).join('')}</select></label><label class="opt"><input type="checkbox" id="custom-gray" ${state.grayscale?'checked':''} ${disabled()}> ${t('customGray')}</label><label class="jpeg-mode" for="custom-jpeg">${t('jpegRecode')}<select id="custom-jpeg" ${disabled()}>${['auto','detail','balanced','small'].map(v=>`<option value="${v}" ${state.jpegMode===v?'selected':''}>${t({auto:'auto',detail:'jpegDetail',balanced:'jpegBalanced',small:'jpegSmall'}[v])}</option>`).join('')}</select></label><p class="hint">${t('jpegHint')}</p><p class="hint">${t('customNotice')}</p></div>`:''}</div>`:''}
  <button id="execute" class="primary" ${valid()?'':'disabled'}>${state.busy?t('busy'):(current==='compress'&&state.paths.length>1?t('batchAction'):action)+(state.compress&&['merge','images_to_pdf','remove_pages'].includes(current)?t('andCompress'):'')}</button>
  ${state.message?`<p class="message ${state.error?'error':''}" role="status">${esc(state.message)}</p>`:''}
  ${!state.result&&current==='compress'?advicePanel(state.advice):''}
@@ -174,6 +191,7 @@ function render(){
  app.querySelectorAll('[name=level]').forEach(b=>b.onchange=()=>{state.targetMode=b.value==='target';state.customMode=b.value==='custom';if(!state.targetMode&&!state.customMode)state.level=b.value;state.advice=null;state.message='';render()});
  app.querySelector('#custom-dpi')?.addEventListener('change',e=>{state.customDpi=Number(e.target.value);});
  app.querySelector('#custom-gray')?.addEventListener('change',e=>{state.grayscale=e.target.checked;});
+ app.querySelector('#custom-jpeg')?.addEventListener('change',e=>{state.jpegMode=e.target.value;});
  app.querySelector('#target-mb')?.addEventListener('input',e=>{state.targetMb=e.target.value;app.querySelector('#execute').disabled=!valid();});
  app.querySelector('#compress-also')?.addEventListener('change',e=>{state.compress=e.target.checked;render()});
  app.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{const [i,d]=b.dataset.move.split(',').map(Number);[state.paths[i],state.paths[i+d]]=[state.paths[i+d],state.paths[i]];render()});
@@ -188,7 +206,7 @@ function render(){
  app.querySelector('#execute').onclick=execute;
  app.querySelector('#apply-advice')?.addEventListener('click',applyAdvice);
  const modal=app.querySelector('#result-dialog');
- if(modal){modal.showModal();modal.addEventListener('cancel',e=>{e.preventDefault();closeResult()});app.querySelector('#result-close').onclick=closeResult;app.querySelector('#result-support')?.addEventListener('click',()=>openLink('support',true));}
+ if(modal){modal.showModal();modal.addEventListener('cancel',e=>{e.preventDefault();closeResult()});app.querySelector('#result-close').onclick=closeResult;app.querySelector('#compare-first')?.addEventListener('click',compareFirst);app.querySelector('#result-support')?.addEventListener('click',()=>openLink('support',true));}
  app.querySelector('#support').onclick=()=>openLink('support');
  app.querySelector('#publisher').onclick=()=>openLink('publisher');
  app.querySelector('#updates-button').onclick=()=>openUpdates();
@@ -219,7 +237,7 @@ async function chooseFolder(){
  finally{state.busy=false;render();}
 }
 async function preview(page){if(state.busy||state.thumbLoading||state.preview)return;const p={page,image:state.thumbs[page]||null,loading:true,error:false};state.preview=p;render();try{const r=await api({op:'preview',paths:[...state.paths],page});if(state.preview===p)p.image=r.image;}catch{if(state.preview===p)p.error=true;}finally{if(state.preview===p){p.loading=false;render();}}}
-async function execute(){if(!valid())return;state.advice=null;state.busy=true;state.message='';state.error=false;render();try{const current=op();if(current==='compress'&&state.paths.length>1){const destination=await open({directory:true,multiple:false});if(!destination)return;const request={op:'compress_batch',paths:[...state.paths],destination,level:state.level,...compressionRequest()};const r=await api(request);state.advice=compressionAdvice(r,request,state.paths.length);state.result={...r,operation:'compress_batch'};state.supportNotice='';return;}const name=current==='merge'?t('mergeName'):current==='images_to_pdf'?'images.pdf':stem(state.paths[0])+(current==='compress'?t('compressedName'):t('editedName'));const destination=current==='pdf_to_images'?await open({directory:true,multiple:false}):await save({defaultPath:name,filters:[{name:'PDF',extensions:['pdf']}]});if(!destination)return;const request={op:current,paths:state.paths,destination,level:state.level,...compressionRequest(),compress:state.compress,remove:[...state.remove]};const r=await api(request);if(!r.saved){if(current==='compress')state.advice=compressionAdvice(r,request,state.paths.length);state.message=r.target_status?t(targetLabel(r.target_status))+' · '+t('noGain'):localizedError(r.message);return;}state.result={...r,operation:current,removed:state.remove.size,requestedCompression:state.compress};state.supportNotice='';state.message=current==='pdf_to_images'?t('exportStatus',{n:r.pages,name:r.name,size:mb(r.bytes)}):current==='compress'?`${mb(r.before)} → ${mb(r.bytes)} · −${Math.round((1-r.bytes/r.before)*100)} %`:`${t('pageCount',{n:r.pages})} · ${mb(r.bytes)} · ${r.compressed?t('savedCompressed'):t('saved')}`;
+async function execute(){if(!valid())return;state.advice=null;state.busy=true;state.message='';state.error=false;render();try{const current=op();if(current==='compress'&&state.paths.length>1){const destination=await open({directory:true,multiple:false});if(!destination)return;const request={op:'compress_batch',paths:[...state.paths],destination,level:state.level,...compressionRequest()};const r=await api(request);state.advice=compressionAdvice(r,request,state.paths.length);state.result={...r,operation:'compress_batch'};state.supportNotice='';return;}const name=current==='merge'?t('mergeName'):current==='images_to_pdf'?'images.pdf':stem(state.paths[0])+(current==='compress'?t('compressedName'):t('editedName'));const destination=current==='pdf_to_images'?await open({directory:true,multiple:false}):await save({defaultPath:name,filters:[{name:'PDF',extensions:['pdf']}]});if(!destination)return;const request={op:current,paths:state.paths,destination,level:state.level,...compressionRequest(),compress:state.compress,remove:[...state.remove]};const r=await api(request);if(!r.saved){if(current==='compress')state.advice=compressionAdvice(r,request,state.paths.length);state.message=r.target_status?t(targetLabel(r.target_status))+' · '+t('noGain'):localizedError(r.message);return;}state.result={...r,operation:current,removed:state.remove.size,requestedCompression:state.compress,...(current==='compress'?{comparePaths:[state.paths[0],destination]}:{})};state.supportNotice='';state.message=current==='pdf_to_images'?t('exportStatus',{n:r.pages,name:r.name,size:mb(r.bytes)}):current==='compress'?`${mb(r.before)} → ${mb(r.bytes)} · −${Math.round((1-r.bytes/r.before)*100)} %`:`${t('pageCount',{n:r.pages})} · ${mb(r.bytes)} · ${r.compressed?t('savedCompressed'):t('saved')}`;
  }catch(e){state.message=localizedError(e);state.error=true}finally{state.busy=false;render()}}
 render();
 syncUpdateMenu();

@@ -139,6 +139,27 @@ class CustomTests(unittest.TestCase):
         with self.assertRaises(engine.UserError):
             engine.custom_settings({'custom':{'dpi':72,'grayscale':True},'target_bytes':100})
 
+    def test_jpeg_options_are_allowlisted(self):
+        for mode in ('detail','balanced','small'):
+            c=engine.custom_settings({'custom':{'dpi':96,'grayscale':False,'jpeg':mode}})
+            args=engine.jpeg_args(c)
+            self.assertIn('-dPassThroughJPEGImages=false',args)
+            self.assertIn('-dColorImageFilter=/DCTEncode',args)
+            self.assertIn('setdistillerparams',args[-1])
+        for mode in ('auto','-dNOSAFER',None,1,[],{}):
+            with self.assertRaises(engine.UserError):
+                engine.custom_settings({'custom':{'dpi':96,'grayscale':False,'jpeg':mode}})
+        self.assertEqual(engine.jpeg_args({'dpi':96,'grayscale':False}),[])
+
+    def test_text_verification_rejects_changes(self):
+        from types import SimpleNamespace
+        def doc(*texts):
+            return SimpleNamespace(pages=[SimpleNamespace(extract_text=lambda t=t:t) for t in texts])
+        self.assertTrue(engine.verify_extractable_text(doc('a  b','c'),doc('a b','c')))
+        self.assertFalse(engine.verify_extractable_text(doc('a','b'),doc('b','a')))
+        self.assertFalse(engine.verify_extractable_text(doc('a'),doc('')))
+        self.assertFalse(engine.verify_extractable_text(doc('a'),doc('a','b')))
+
     def test_batch_forwards_custom_settings(self):
         with tempfile.TemporaryDirectory() as td:
             p=Path(td)/'source.pdf';p.write_bytes(b'original')

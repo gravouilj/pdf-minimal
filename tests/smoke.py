@@ -43,6 +43,30 @@ with tempfile.TemporaryDirectory() as td:
     assert hashfile(color)==color_hash
     invalid_custom=d/'invalid-custom.pdf'
     assert not call('compress',[color],destination=str(invalid_custom),custom={'dpi':42,'grayscale':True})['ok']
+    # Real JPEG recompression of a synthetic image PDF with extractable overlay text.
+    from pypdf.generic import DictionaryObject, NameObject, DecodedStreamObject
+    from pypdf import PdfWriter
+    w=PdfWriter()
+    page=w.add_blank_page(595,842)
+    font=DictionaryObject({NameObject('/Type'):NameObject('/Font'),NameObject('/Subtype'):NameObject('/Type1'),NameObject('/BaseFont'):NameObject('/Helvetica')})
+    page[NameObject('/Resources')]=DictionaryObject({NameObject('/Font'):DictionaryObject({NameObject('/F1'):w._add_object(font)})})
+    stream=DecodedStreamObject()
+    stream.set_data(b'BT /F1 14 Tf 40 790 Td 3 Tr (Synthetic OCR text 12345) Tj ET')
+    page[NameObject('/Contents')]=w._add_object(stream)
+    overlay=d/'overlay.pdf'
+    with overlay.open('wb') as file:w.write(file)
+    scan=d/'scan-with-text.pdf'
+    w=PdfWriter()
+    w.append(PdfReader(color))
+    w.pages[0].merge_page(PdfReader(overlay).pages[0])
+    with scan.open('wb') as file:w.write(file)
+    original=scan.read_bytes()
+    jpeg=d/'scan-jpeg.pdf'
+    rr=ok('compress',[scan],destination=str(jpeg),custom={'dpi':96,'grayscale':False,'jpeg':'balanced'})
+    assert rr['saved'] and jpeg.stat().st_size<scan.stat().st_size,rr
+    assert 'Synthetic OCR text 12345' in PdfReader(jpeg).pages[0].extract_text()
+    assert scan.read_bytes()==original
+    print('OK — opt-in JPEG recompression and synthetic hidden text retained')
     assert not invalid_custom.exists()
     print('OK — custom native resolution and grayscale, original preserved')
     target=d/'target.pdf'
