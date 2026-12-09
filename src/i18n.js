@@ -15,6 +15,7 @@ export const languages = {
 };
 export const messages = {
   "fr": {
+    "adviceImages": "De grandes images ont été repérées dans les ressources de pages échantillonnées. C’est fréquent dans les scans. Une résolution inférieure peut réduire leur taille.",
     "adviceTitle": "Essayer une autre compression",
     "adviceWhy": "Le PDF peut déjà être optimisé ou contenir des images de scanner déjà compressées. Un autre réglage peut parfois réduire sa taille.",
     "adviceQuality": "Essayez 96 DPI, puis 72 DPI si nécessaire. Les détails peuvent devenir moins lisibles. Les niveaux de gris restent facultatifs. Vérifiez le résultat ; les originaux sont conservés.",
@@ -159,6 +160,7 @@ export const messages = {
     "updateDetails": "Confidentialité et fonctionnement"
   },
   "en": {
+    "adviceImages": "Large images were found in sampled page resources. This is common in scans. Lower resolution may reduce their size.",
     "adviceTitle": "Try another compression setting",
     "adviceWhy": "The PDF may already be optimized or contain compressed scanner images. Another setting may reduce its size.",
     "adviceQuality": "Try 96 DPI, then 72 DPI if needed. Fine details may become less readable. Grayscale is optional. Check the result; originals are preserved.",
@@ -303,6 +305,7 @@ export const messages = {
     "updateDetails": "Privacy and how it works"
   },
   "es": {
+    "adviceImages": "Se encontraron imágenes grandes en los recursos de las páginas muestreadas. Es habitual en los escaneos. Una resolución menor puede reducir su tamaño.",
     "adviceTitle": "Probar otra compresión",
     "adviceWhy": "El PDF puede estar ya optimizado o contener imágenes escaneadas comprimidas. Otro ajuste podría reducir su tamaño.",
     "adviceQuality": "Pruebe 96 DPI y, si es necesario, 72 DPI. Los detalles pueden perder legibilidad. La escala de grises es opcional. Revise el resultado; se conservan los originales.",
@@ -447,6 +450,7 @@ export const messages = {
     "updateDetails": "Privacidad y funcionamiento"
   },
   "de": {
+    "adviceImages": "In den Ressourcen der geprüften Seiten wurden große Bilder gefunden. Das ist bei Scans häufig. Eine geringere Auflösung kann die Größe reduzieren.",
     "adviceTitle": "Andere Komprimierung versuchen",
     "adviceWhy": "Die PDF-Datei ist möglicherweise bereits optimiert oder enthält komprimierte Scans. Eine andere Einstellung kann die Größe reduzieren.",
     "adviceQuality": "Versuchen Sie 96 DPI, bei Bedarf 72 DPI. Details können schlechter lesbar werden. Graustufen sind optional. Prüfen Sie das Ergebnis; Originale bleiben erhalten.",
@@ -591,6 +595,7 @@ export const messages = {
     "updateDetails": "Datenschutz und Funktionsweise"
   },
   "it": {
+    "adviceImages": "Sono state trovate immagini grandi nelle risorse delle pagine campionate. È comune nelle scansioni. Una risoluzione inferiore può ridurne le dimensioni.",
     "adviceTitle": "Provare un’altra compressione",
     "adviceWhy": "Il PDF potrebbe essere già ottimizzato o contenere scansioni compresse. Un’altra impostazione potrebbe ridurne le dimensioni.",
     "adviceQuality": "Provare 96 DPI, poi 72 DPI se necessario. I dettagli possono diventare meno leggibili. La scala di grigi è facoltativa. Verificare il risultato; gli originali sono conservati.",
@@ -735,6 +740,7 @@ export const messages = {
     "updateDetails": "Privacy e funzionamento"
   },
   "pt": {
+    "adviceImages": "Foram encontradas imagens grandes nos recursos das páginas analisadas. Isto é comum em digitalizações. Uma resolução inferior pode reduzir o tamanho.",
     "adviceTitle": "Experimentar outra compressão",
     "adviceWhy": "O PDF pode já estar otimizado ou conter imagens digitalizadas comprimidas. Outra configuração pode reduzir o tamanho.",
     "adviceQuality": "Experimente 96 DPI e, se necessário, 72 DPI. Os detalhes podem ficar menos legíveis. A escala de cinzentos é opcional. Verifique o resultado; os originais são preservados.",
@@ -879,6 +885,7 @@ export const messages = {
     "updateDetails": "Privacidade e funcionamento"
   },
   "ja": {
+    "adviceImages": "抽出したページのリソースに大きな画像が見つかりました。スキャンでよく見られます。解像度を下げるとサイズを削減できる場合があります。",
     "adviceTitle": "別の圧縮設定を試す",
     "adviceWhy": "PDF がすでに最適化されているか、圧縮済みのスキャン画像が含まれている可能性があります。別の設定で縮小できる場合があります。",
     "adviceQuality": "96 DPI を試し、必要なら 72 DPI を選択してください。細部が読みにくくなる場合があります。グレースケールは任意です。結果を確認してください。原本は保持されます。",
@@ -1023,6 +1030,7 @@ export const messages = {
     "updateDetails": "プライバシーと動作について"
   },
   "zh-Hans": {
+    "adviceImages": "在抽样页面的资源中发现大图像。这在扫描件中很常见。降低分辨率可能减小文件大小。",
     "adviceTitle": "尝试其他压缩设置",
     "adviceWhy": "PDF 可能已经优化，或包含已压缩的扫描图像。其他设置可能减小文件大小。",
     "adviceQuality": "先尝试 96 DPI，必要时使用 72 DPI。细节可能变得难以辨认。灰度转换为可选项。请检查结果；原文件会保留。",
@@ -1167,6 +1175,7 @@ export const messages = {
     "updateDetails": "隐私和工作方式"
   },
   "zh-Hant": {
+    "adviceImages": "在抽樣頁面的資源中發現大型影像。這在掃描檔中很常見。降低解析度可能縮小檔案。",
     "adviceTitle": "嘗試其他壓縮設定",
     "adviceWhy": "PDF 可能已經最佳化，或包含已壓縮的掃描影像。其他設定可能縮小檔案。",
     "adviceQuality": "先嘗試 96 DPI，必要時使用 72 DPI。細節可能變得難以辨識。灰階轉換為選用項目。請檢查結果；原始檔案會保留。",
@@ -1311,6 +1320,7 @@ export const messages = {
     "updateDetails": "隱私與運作方式"
   },
   "ar": {
+    "adviceImages": "تم العثور على صور كبيرة في موارد الصفحات المختارة للفحص. هذا شائع في المستندات الممسوحة ضوئيًا. قد تقلل الدقة الأقل حجم الملف.",
     "adviceTitle": "جرّب إعداد ضغط آخر",
     "adviceWhy": "قد يكون ملف PDF محسّنًا مسبقًا أو يحتوي على صور ممسوحة ضوئيًا ومضغوطة. قد يقلل إعداد آخر حجمه.",
     "adviceQuality": "جرّب 96 DPI ثم 72 DPI عند الحاجة. قد تصبح التفاصيل أقل وضوحًا. التدرج الرمادي اختياري. تحقق من النتيجة؛ يتم الاحتفاظ بالملفات الأصلية.",
@@ -1455,6 +1465,7 @@ export const messages = {
     "updateDetails": "الخصوصية وطريقة العمل"
   },
   "hi": {
+    "adviceImages": "नमूने के तौर पर जाँचे गए पृष्ठों के संसाधनों में बड़ी छवियाँ मिलीं। यह स्कैन में आम है। कम रिज़ॉल्यूशन आकार घटा सकता है।",
     "adviceTitle": "अन्य संपीड़न सेटिंग आज़माएँ",
     "adviceWhy": "PDF पहले से अनुकूलित हो सकता है या उसमें संपीड़ित स्कैन छवियाँ हो सकती हैं। अन्य सेटिंग आकार घटा सकती है।",
     "adviceQuality": "96 DPI आज़माएँ, आवश्यकता हो तो 72 DPI। बारीक विवरण पढ़ना कठिन हो सकता है। ग्रेस्केल वैकल्पिक है। परिणाम जाँचें; मूल फ़ाइलें सुरक्षित रहती हैं।",

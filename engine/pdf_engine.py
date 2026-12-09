@@ -107,6 +107,41 @@ def reader(p, edit=True):
                     raise UserError('PDF avec signature ou formulaire détecté : traitement refusé.')
     return r
 
+def large_image_hint(p):
+    """Conservative sampled metadata hint, not a scan/OCR classifier.
+
+    Inspect only direct image XObjects on at most eight sampled pages and
+    at most sixteen resources per page. Do not decode image pixels or text.
+    Unknown, nested or malformed resources must not block compression.
+    """
+    try:
+        r=reader(p,edit=False)
+        n=len(r.pages)
+        sample=sorted({i*(n-1)//7 for i in range(8)})
+        image_pages=0
+        for i in sample:
+            resources=r.pages[i].get('/Resources')
+            if resources is None:
+                continue
+            resources=resources.get_object()
+            objects=resources.get('/XObject')
+            if objects is None:
+                continue
+            objects=objects.get_object()
+            for j,ref in enumerate(objects.values()):
+                if j>=16:
+                    break
+                obj=ref.get_object()
+                if obj.get('/Subtype')!='/Image':
+                    continue
+                w,h=obj.get('/Width'),obj.get('/Height')
+                if isinstance(w,int) and isinstance(h,int) and min(w,h)>=700 and w*h>=1000000:
+                    image_pages+=1
+                    break
+        return image_pages*2>=len(sample)
+    except Exception:
+        return False
+
 def profile(name):
     if name not in PROFILES: raise UserError('Niveau de compression invalide.')
     return PROFILES[name]
@@ -260,6 +295,8 @@ def compress_batch(q):
                        before=result['before'],bytes=result['bytes'])
             if 'attempted_bytes' in result:
                 row['attempted_bytes']=result['attempted_bytes']
+            if result.get('large_image_hint') is True:
+                row['large_image_hint']=True
             if target is not None:
                 row['target_status']=result['target_status']
             if result['saved']:
@@ -349,7 +386,8 @@ def run(q):
                 # Report the measured candidate, not an invented gain. Target mode's
                 # best includes the original and may not correspond to a generated file.
                 attempted={'attempted_bytes':best} if target is None else {}
-                return {'saved':False,'before':before,'bytes':before,'message':'Ce niveau ne réduit pas le fichier. L’original est conservé.',**attempted,**target_info}
+                hint=custom is None and target_info.get('target_status')!='already' and large_image_hint(inputs[0])
+                return {'saved':False,'before':before,'bytes':before,'message':'Ce niveau ne réduit pas le fichier. L’original est conservé.',**attempted,**target_info,**({'large_image_hint':True} if hint else {})}
             chosen=candidate
             compression_before=before
         else:

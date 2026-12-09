@@ -3,6 +3,7 @@ import './style.css';
 import {version} from '../package.json';
 import {checkRelease,shouldAutoCheck} from './updates.js';
 import {compressionAdvice,advicePaths} from './compression-advice.js';
+import {compressionResult} from './compression-result.js';
 import { languages, resolveLanguage, translate, translateError } from './i18n.js';
 import icon from './icon.png';
 import { invoke } from '@tauri-apps/api/core';
@@ -90,7 +91,7 @@ function closePreview(){const page=state.preview?.page;state.preview=null;render
 function advicePanel(advice){
  if(!advice)return '';
  const size=advice.attempted!==null&&advice.before!==null?`<p class="hint">${esc(t('adviceSize',{before:new Intl.NumberFormat(lang).format(advice.before),after:new Intl.NumberFormat(lang).format(advice.attempted)}))}</p>`:'';
- return `<section class="compression-advice" aria-labelledby="advice-title"><h3 id="advice-title">${t('adviceTitle')}</h3><p>${t('adviceWhy')}</p>${size}<p class="hint">${t('adviceQuality')}</p><button id="apply-advice" type="button" ${disabled()}>${t('adviceAction')}</button></section>`;
+ return `<section class="compression-advice" aria-labelledby="advice-title"><h3 id="advice-title">${t('adviceTitle')}</h3><p>${t(advice.imageHint?'adviceImages':'adviceWhy')}</p>${size}<p class="hint">${t('adviceQuality')}</p><button id="apply-advice" type="button" ${disabled()}>${t('adviceAction')}</button></section>`;
 }
 function applyAdvice(){
  const advice=state.advice;
@@ -102,17 +103,34 @@ function applyAdvice(){
  render();app.querySelector('#custom-dpi')?.focus();
 }
 const targetLabel=status=>({already:'targetAlready',met:'targetMet',missed:'targetMissed'}[status]);
+function resultGain(before,bytes){
+ if(!(before>bytes&&bytes>=0))return '';
+ return `<div class="result-gain"><strong>−${Math.round((1-bytes/before)*100)} %</strong><small>${mb(before)} → ${mb(bytes)} (${t('compression')})</small></div>`;
+}
+function resultSupport(){
+ return `<section class="result-support"><strong>${t('supportTitle')}</strong><small>${t('supportText')}</small><button id="result-support" class="primary">${t('supportFull')}</button>${state.supportNotice?'<p class="hint" role="status">'+esc(state.supportNotice)+'</p>':''}</section>`;
+}
+function resultShell(title,body,success,saved){
+ return `<dialog id="result-dialog" aria-labelledby="result-title">${success?'<div class="result-check" aria-hidden="true">✓</div>':''}<h2 id="result-title">${title}</h2>${body}<p class="hint">${t(saved?'savedLocal':'originals')}</p>${saved?resultSupport():''}<button id="result-close" class="result-done" autofocus>${t('done')}</button></dialog>`;
+}
 function resultDialog(){
  const r=state.result;if(!r)return '';
- if(r.operation==='compress_batch')return batchResultDialog(r);
- const title={compress:t('successCompress'),merge:t('successMerge'),images_to_pdf:t('successConvert'),pdf_to_images:t('successConvert'),remove_pages:t('successRemove')}[r.operation];
+ if(r.operation==='compress'||r.operation==='compress_batch')return compressionResultDialog(r);
+ const title={merge:t('successMerge'),images_to_pdf:t('successConvert'),pdf_to_images:t('successConvert'),remove_pages:t('successRemove')}[r.operation];
  const detail=r.operation==='pdf_to_images'?t('exported',{n:r.pages}):t('finalPages',{n:r.pages});
- const reduction=r.compressed&&r.compression_before>r.bytes?`<div class="result-gain"><strong>−${Math.round((1-r.bytes/r.compression_before)*100)} %</strong><small>${mb(r.compression_before)} → ${mb(r.bytes)} (${t('compression')})</small></div>`:'';
- return `<dialog id="result-dialog" aria-labelledby="result-title"><div class="result-check" aria-hidden="true">✓</div><h2 id="result-title">${title}</h2><p class="result-name" dir="auto">${esc(r.name)}</p><p>${detail} · ${mb(r.bytes)}</p>${r.operation==='remove_pages'?`<p>${t('removed',{n:r.removed})}</p>`:''}${reduction}${r.target_status?`<p class="hint">${t(targetLabel(r.target_status))} · ${mb(r.target_bytes)}</p>`:''}${r.requestedCompression&&!r.compressed?`<p class="hint">${t('noExtraGain')}</p>`:''}<p class="hint">${t('savedLocal')}</p><section class="result-support"><strong>${t('supportTitle')}</strong><small>${t('supportText')}</small><button id="result-support" class="primary">${t('supportFull')}</button>${state.supportNotice?'<p class="hint" role="status">${esc(state.supportNotice)}</p>':''}</section><button id="result-close" class="result-done" autofocus>${t('done')}</button></dialog>`;
+ const reduction=r.compressed?resultGain(r.compression_before,r.bytes):'';
+ return resultShell(title,`<p class="result-name" dir="auto">${esc(r.name)}</p><p>${detail} · ${mb(r.bytes)}</p>${r.operation==='remove_pages'?`<p>${t('removed',{n:r.removed})}</p>`:''}${reduction}${r.requestedCompression&&!r.compressed?`<p class="hint">${t('noExtraGain')}</p>`:''}`,true,true);
 }
-function batchResultDialog(r){
- const reduction=r.saved_count&&r.before>r.bytes?'<p class="result-gain">'+mb(r.before)+' → '+mb(r.bytes)+' · −'+Math.round((1-r.bytes/r.before)*100)+' %</p>':'';
- return `<dialog id="result-dialog" aria-labelledby="result-title"><h2 id="result-title">${t('batchDone')}</h2><p>${t('batchSummary',{saved:r.saved_count,unchanged:r.unchanged_count,failed:r.failed_count})}</p>${r.saved_count?`<p class="result-name" dir="auto">${esc(r.name)}</p>`:''}${reduction}<ol class="batch-results">${r.results.map(row=>`<li><strong dir="auto">${esc(row.name)}</strong><small>${row.status==='saved'?t('batchSaved')+' · '+mb(row.before)+' → '+mb(row.bytes):row.status==='unchanged'?t('batchUnchanged'):t('batchFailed')+' · '+esc(localizedError(row.error))}</small>${row.target_status?`<small>${t(targetLabel(row.target_status))}</small>`:''}${row.output?`<small dir="auto">${esc(row.output)}</small>`:''}</li>`).join('')}</ol>${advicePanel(state.advice)}<p class="hint">${r.saved_count?t('savedLocal'):t('originals')}</p>${r.saved_count?`<section class="result-support"><strong>${t('supportTitle')}</strong><small>${t('supportText')}</small><button id="result-support" class="primary">${t('supportFull')}</button>${state.supportNotice?'<p class="hint" role="status">'+esc(state.supportNotice)+'</p>':''}</section>`:''}<button id="result-close" class="result-done" autofocus>${t('done')}</button></dialog>`;
+function compressionResultDialog(r){
+ const s=compressionResult(r,base(state.paths[0]||''));
+ const title=t(s.batch?'batchDone':'successCompress');
+ const summary=t('batchSummary',{saved:s.saved,unchanged:s.unchanged,failed:s.failed});
+ const rows=s.rows.map(row=>{
+  const detail=row.status==='saved'?t('batchSaved')+' · '+mb(row.before)+' → '+mb(row.bytes):row.status==='unchanged'?t('batchUnchanged'):t('batchFailed')+' · '+localizedError(row.error);
+  return `<li><strong dir="auto">${esc(row.name)}</strong><small>${esc(detail)}</small>${!s.batch&&row.pages?`<small>${t('finalPages',{n:row.pages})}</small>`:''}${row.target_status?`<small>${t(targetLabel(row.target_status))}${!s.batch?' · '+mb(r.target_bytes):''}</small>`:''}${row.output?`<small dir="auto">${esc(row.output)}</small>`:''}</li>`;
+ }).join('');
+ const body=`<p class="result-summary">${summary}</p>${s.batch&&s.saved?`<p class="result-name" dir="auto">${esc(r.name)}</p>`:''}${resultGain(s.before,s.bytes)}<ol class="batch-results">${rows}</ol>${advicePanel(state.advice)}`;
+ return resultShell(title,body,s.allSaved,s.saved>0);
 }
 function closeResult(){state.advice=null;state.result=null;state.supportNotice='';render();app.querySelector('#execute')?.focus();}
 async function loadThumbs(){

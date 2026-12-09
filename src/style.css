@@ -27,3 +27,6 @@ html,body{height:100%;overflow:hidden}#app{height:100%;max-width:680px;display:f
 .folder-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}.folder-controls button,.folder-controls .opt{font-size:13px}.folder-controls .opt{margin:0}
 
 .compression-advice{text-align:start;border:1px solid var(--border);border-inline-start:3px solid var(--accent);border-radius:8px;padding:12px;margin:12px 0;background:var(--panel)}.compression-advice h3{margin:0 0 6px;font-size:15px}.compression-advice p{font-size:13px;margin:5px 0}.compression-advice button{margin-top:8px;width:100%;white-space:normal}
+
+/* Identical result hierarchy for single and batch compression. */
+.result-gain{display:grid;gap:3px;justify-items:center;margin:10px 0}.result-gain small{font-size:13px;color:var(--muted)}.result-summary{font-size:14px}.batch-results{margin:12px 0}.batch-results strong{font-size:14px}.batch-results small{display:block;color:var(--muted);font-size:12px;line-height:1.4}.result-support small{display:block}
