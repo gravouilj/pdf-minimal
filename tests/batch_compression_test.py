@@ -70,7 +70,7 @@ class AdviceResultTests(unittest.TestCase):
             p=Path(td)/'source.pdf';p.write_bytes(b'x'*100)
             out=Path(td)/'result.pdf'
             def fake_compress(src,dst,level,custom):
-                self.assertEqual(src,p)
+                self.assertEqual(src,p.resolve(strict=True))
                 dst.write_bytes(b'y'*120)
             with patch.object(engine,'compress_file',side_effect=fake_compress), patch.object(engine,'large_image_hint',return_value=True):
                 result=engine.run({'op':'compress','paths':[str(p)],'destination':str(out),'level':'maximum'})

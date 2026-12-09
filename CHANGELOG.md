@@ -6,7 +6,7 @@
 - Consistent single and batch result dialogs, with a successful-files-only reduction summary and explicit retry of unchanged inputs.
 - On-demand first-page comparison after single-file compression; no uploads.
 - All eleven language variants; existing dependencies and voluntary manual update mechanism retained.
-- Source-level JavaScript, Python and Ghostscript synthetic tests passed on run 48330230137. Native installed candidate checks and distribution review remain required.
+- Source-level JavaScript, Python and Ghostscript synthetic tests passed on run 48330230137. The first native checks found a path-normalization test defect and new RustSec advisories in serde_json. Correct the test and require serde_json 1.0.157 (RUSTSEC-2026-0649, -0650, -0659). Revalidate all native installers; do not bypass the security gate.
 
 ## 1.1.0 — Published 2026-12-07
 - Compress multiple PDFs individually in one operation. Keep originals and report saved, unchanged and failed documents.
