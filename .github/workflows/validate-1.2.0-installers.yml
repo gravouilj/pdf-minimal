@@ -17,6 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     outputs:
       release_id: ${{ steps.draft.outputs.release_id }}
     steps:
