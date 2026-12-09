@@ -25,3 +25,10 @@ html,body{height:100%;overflow:hidden}#app{height:100%;max-width:680px;display:f
 .custom-settings{padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px}.custom-settings>label:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px}.custom-settings select{border:1px solid var(--border);border-radius:6px;padding:7px;background:var(--panel);color:inherit}
 
 .folder-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}.folder-controls button,.folder-controls .opt{font-size:13px}.folder-controls .opt{margin:0}
+
+.compression-advice{text-align:start;border:1px solid var(--border);border-inline-start:3px solid var(--accent);border-radius:8px;padding:12px;margin:12px 0;background:var(--panel)}.compression-advice h3{margin:0 0 6px;font-size:15px}.compression-advice p{font-size:13px;margin:5px 0}.compression-advice button{margin-top:8px;width:100%;white-space:normal}
+
+/* Identical result hierarchy for single and batch compression. */
+.result-gain{display:grid;gap:3px;justify-items:center;margin:10px 0}.result-gain small{font-size:13px;color:var(--muted)}.result-summary{font-size:14px}.batch-results{margin:12px 0}.batch-results strong{font-size:14px}.batch-results small{display:block;color:var(--muted);font-size:12px;line-height:1.4}.result-support small{display:block}
+
+.jpeg-mode{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.jpeg-mode select{max-width:60%}.compare-panel{margin-top:12px}.compare-panel button{width:100%}.compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.compare-grid figure{margin:0;min-width:0}.compare-grid figcaption{font-size:12px;margin:4px 0}.compare-grid img{display:block;width:100%;height:auto;border-radius:4px}

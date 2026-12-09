@@ -143,7 +143,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('stem',choices=[
         'PDF-Minimal-'+version+'-'+target
-        for version in ('1.0.0','1.1.0')
+        for version in ('1.0.0','1.1.0','1.2.0')
         for target in ('macOS-arm64','Windows-x64')])
     parser.add_argument('--ghostscript-source',type=Path)
     args=parser.parse_args()
@@ -210,7 +210,7 @@ def main():
             py=python_sources(z,manifest,temp)
             rust=rust_notices(z,target)
             npm=npm_notices(z)
-            supplemental=add_supplemental_sources(z,temp) if version=='1.1.0' else None
+            supplemental=add_supplemental_sources(z,temp) if version in ('1.1.0','1.2.0') else None
             index={'status':'DRAFT: source and notice review required before publication',
                    'version':version,'target':target,'build_commit':commit,
                    'candidate':inventory['candidate'],

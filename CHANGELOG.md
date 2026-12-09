@@ -1,12 +1,20 @@
 # Changelog
 
-## 1.1.0 — Development candidate (not published)
+## 1.2.0 — Release candidate (not published)
+- Contextual guidance after a compression attempt produces no smaller copy, including sampled large-image resource hints and measured candidate size when available.
+- Optional custom JPEG recompression with three quality/size settings and per-page extractable-text comparison before saving. Text extraction comparison is not a guarantee of OCR correctness.
+- Consistent single and batch result dialogs, with a successful-files-only reduction summary and explicit retry of unchanged inputs.
+- On-demand first-page comparison after single-file compression; no uploads.
+- All eleven language variants; existing dependencies and voluntary manual update mechanism retained.
+- Source-level JavaScript, Python and Ghostscript synthetic tests passed on run 48330230137. Native installed candidate checks and distribution review remain required.
+
+## 1.1.0 — Published 2026-12-07
 - Compress multiple PDFs individually in one operation. Keep originals and report saved, unchanged and failed documents.
 - Select a maximum size per PDF; try the existing presets from light to maximum, with up to three attempts. Report when the limit is not reached.
 - Set image resolution (72, 96, 150, 200 or 300 DPI) and optionally convert to grayscale using native Ghostscript options.
 - Select a folder and optionally include subfolders; skip links and non-PDF files.
 - Keep the existing four tabs, eleven language variants, optional update checks and voluntary support. No new dependencies or AI.
-- Native preflight 47552411294 passed the complete frozen-worker/Ghostscript tests on macOS and Windows. Installer validation 47553599893 passed both builds, installed engine tests and GUI startup checks on hosted runners. Final distribution/source review and interactive clean-machine tests remain pending.
+- Native preflight 47552411294 passed the complete frozen-worker/Ghostscript tests on macOS and Windows. Installer validation 47553599893 passed both builds, installed engine tests and GUI startup checks on hosted runners. Published with disclosed unresolved distribution/source review and independent interactive clean-machine tests.
 
 ## 1.0.0 — First public release (2026-12-05)
 - Upgrade Pillow to 13.0.0 and use CPython 3.15.2 on both release targets following security review. Restrict image decoding to the declared input format and test all supported standard formats, EXIF orientation and corrupt/mismatched inputs.

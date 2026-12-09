@@ -49,6 +49,37 @@ class BatchTests(unittest.TestCase):
                 engine.compress_batch({'paths':['missing.pdf'],'destination':td,'level':'unknown'})
             self.assertEqual(list(Path(td).iterdir()),[])
 
+class ImageHintTests(unittest.TestCase):
+    def test_large_image_hint_and_blank_pdf(self):
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/'scan.pdf'
+            engine.Image.new('RGB',(1400,1800),'white').save(p,'PDF',resolution=150)
+            self.assertTrue(engine.large_image_hint(p))
+            blank=Path(td)/'blank.pdf'
+            writer=engine.PdfWriter()
+            writer.add_blank_page(width=595,height=842)
+            engine.write_writer(writer,blank)
+            self.assertFalse(engine.large_image_hint(blank))
+            bad=Path(td)/'bad.pdf'
+            bad.write_bytes(b'not a PDF')
+            self.assertFalse(engine.large_image_hint(bad))
+
+class AdviceResultTests(unittest.TestCase):
+    def test_candidate_size_reported_without_saving_or_changing_original(self):
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/'source.pdf';p.write_bytes(b'x'*100)
+            out=Path(td)/'result.pdf'
+            def fake_compress(src,dst,level,custom):
+                self.assertEqual(src,p)
+                dst.write_bytes(b'y'*120)
+            with patch.object(engine,'compress_file',side_effect=fake_compress), patch.object(engine,'large_image_hint',return_value=True):
+                result=engine.run({'op':'compress','paths':[str(p)],'destination':str(out),'level':'maximum'})
+            self.assertFalse(result['saved'])
+            self.assertEqual((result['before'],result['bytes'],result['attempted_bytes']),(100,100,120))
+            self.assertTrue(result['large_image_hint'])
+            self.assertFalse(out.exists())
+            self.assertEqual(p.read_bytes(),b'x'*100)
+
 class TargetTests(unittest.TestCase):
     def test_first_success_and_original_input(self):
         with tempfile.TemporaryDirectory() as td:
@@ -107,6 +138,27 @@ class CustomTests(unittest.TestCase):
             with self.assertRaises(engine.UserError): engine.custom_settings({'custom':c})
         with self.assertRaises(engine.UserError):
             engine.custom_settings({'custom':{'dpi':72,'grayscale':True},'target_bytes':100})
+
+    def test_jpeg_options_are_allowlisted(self):
+        for mode in ('detail','balanced','small'):
+            c=engine.custom_settings({'custom':{'dpi':96,'grayscale':False,'jpeg':mode}})
+            args=engine.jpeg_args(c)
+            self.assertIn('-dPassThroughJPEGImages=false',args)
+            self.assertIn('-dColorImageFilter=/DCTEncode',args)
+            self.assertIn('setdistillerparams',args[-1])
+        for mode in ('auto','-dNOSAFER',None,1,[],{}):
+            with self.assertRaises(engine.UserError):
+                engine.custom_settings({'custom':{'dpi':96,'grayscale':False,'jpeg':mode}})
+        self.assertEqual(engine.jpeg_args({'dpi':96,'grayscale':False}),[])
+
+    def test_text_verification_rejects_changes(self):
+        from types import SimpleNamespace
+        def doc(*texts):
+            return SimpleNamespace(pages=[SimpleNamespace(extract_text=lambda t=t:t) for t in texts])
+        self.assertTrue(engine.verify_extractable_text(doc('a  b','c'),doc('a b','c')))
+        self.assertFalse(engine.verify_extractable_text(doc('a','b'),doc('b','a')))
+        self.assertFalse(engine.verify_extractable_text(doc('a'),doc('')))
+        self.assertFalse(engine.verify_extractable_text(doc('a'),doc('a','b')))
 
     def test_batch_forwards_custom_settings(self):
         with tempfile.TemporaryDirectory() as td:

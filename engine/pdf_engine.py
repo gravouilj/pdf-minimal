@@ -107,6 +107,41 @@ def reader(p, edit=True):
                     raise UserError('PDF avec signature ou formulaire détecté : traitement refusé.')
     return r
 
+def large_image_hint(p):
+    """Conservative sampled metadata hint, not a scan/OCR classifier.
+
+    Inspect only direct image XObjects on at most eight sampled pages and
+    at most sixteen resources per page. Do not decode image pixels or text.
+    Unknown, nested or malformed resources must not block compression.
+    """
+    try:
+        r=reader(p,edit=False)
+        n=len(r.pages)
+        sample=sorted({i*(n-1)//7 for i in range(8)})
+        image_pages=0
+        for i in sample:
+            resources=r.pages[i].get('/Resources')
+            if resources is None:
+                continue
+            resources=resources.get_object()
+            objects=resources.get('/XObject')
+            if objects is None:
+                continue
+            objects=objects.get_object()
+            for j,ref in enumerate(objects.values()):
+                if j>=16:
+                    break
+                obj=ref.get_object()
+                if obj.get('/Subtype')!='/Image':
+                    continue
+                w,h=obj.get('/Width'),obj.get('/Height')
+                if isinstance(w,int) and isinstance(h,int) and min(w,h)>=700 and w*h>=1000000:
+                    image_pages+=1
+                    break
+        return image_pages*2>=len(sample)
+    except Exception:
+        return False
+
 def profile(name):
     if name not in PROFILES: raise UserError('Niveau de compression invalide.')
     return PROFILES[name]
@@ -117,9 +152,11 @@ def custom_settings(q):
     if 'custom' not in q:
         return None
     c=q['custom']
-    if (not isinstance(c,dict) or set(c)!={'dpi','grayscale'}
+    if (not isinstance(c,dict) or set(c) not in ({'dpi','grayscale'},{'dpi','grayscale','jpeg'})
             or type(c['dpi']) is not int or c['dpi'] not in CUSTOM_RESOLUTIONS
             or type(c['grayscale']) is not bool):
+        raise UserError('Paramètres de compression invalides.')
+    if 'jpeg' in c and c['jpeg'] not in ('detail','balanced','small'):
         raise UserError('Paramètres de compression invalides.')
     if 'target_bytes' in q:
         raise UserError('Modes de compression incompatibles.')
@@ -139,10 +176,36 @@ def compression_args(level, custom=None):
         args.append('-sColorConversionStrategy=Gray')
     return args
 
+# Fixed, reviewed PostScript snippets only; no user-supplied command or expression.
+JPEG_QFACTORS={'detail':'0.5','balanced':'0.9','small':'1.5'}
+def jpeg_args(custom):
+    if not custom or 'jpeg' not in custom:
+        return []
+    factor=JPEG_QFACTORS[custom['jpeg']]
+    return ['-dAutoFilterColorImages=false','-dAutoFilterGrayImages=false',
+            '-dColorImageFilter=/DCTEncode','-dGrayImageFilter=/DCTEncode',
+            '-dPassThroughJPEGImages=false','-dPassThroughJPXImages=false',
+            '-c',f'<< /ColorImageDict << /QFactor {factor} /Blend 1 /HSamples [1 1 1 1] /VSamples [1 1 1 1] >> /GrayImageDict << /QFactor {factor} /Blend 1 >> >> setdistillerparams']
+
+def verify_extractable_text(original, result):
+    """Conservative per-page comparison, not a proof of OCR accuracy."""
+    try:
+        for a,b in zip(original.pages,result.pages,strict=True):
+            if ' '.join((a.extract_text() or '').split()) != ' '.join((b.extract_text() or '').split()):
+                return False
+        return True
+    except Exception:
+        return False
+
 def compress_file(p, out, level, custom=None):
-    count=len(reader(p).pages)
-    gs_run(['-sDEVICE=pdfwrite',*compression_args(level,custom),f'-sOutputFile={out}', '-f',str(p)])
-    if not out.is_file() or len(reader(out, edit=False).pages)!=count: raise UserError('Le PDF généré n’a pas passé le contrôle du nombre de pages.')
+    original=reader(p)
+    count=len(original.pages)
+    gs_run(['-sDEVICE=pdfwrite',*compression_args(level,custom),f'-sOutputFile={out}',*jpeg_args(custom), '-f',str(p)])
+    if not out.is_file(): raise UserError('Le PDF généré n’a pas passé le contrôle du nombre de pages.')
+    result=reader(out, edit=False)
+    if len(result.pages)!=count: raise UserError('Le PDF généré n’a pas passé le contrôle du nombre de pages.')
+    if custom and 'jpeg' in custom and not verify_extractable_text(original,result):
+        raise UserError('Le texte extractible n’a pas pu être conservé ou vérifié. L’original est intact.')
 
 def target_size(q):
     if 'target_bytes' not in q:
@@ -258,6 +321,10 @@ def compress_batch(q):
             result=run(request)
             row.update(status='saved' if result['saved'] else 'unchanged',
                        before=result['before'],bytes=result['bytes'])
+            if 'attempted_bytes' in result:
+                row['attempted_bytes']=result['attempted_bytes']
+            if result.get('large_image_hint') is True:
+                row['large_image_hint']=True
             if target is not None:
                 row['target_status']=result['target_status']
             if result['saved']:
@@ -344,7 +411,11 @@ def run(q):
                 status,best,_=compress_to_target(inputs[0],candidate,target,before)
                 target_info={'target_status':status,'target_bytes':target}
             if best>=before:
-                return {'saved':False,'before':before,'bytes':before,'message':'Ce niveau ne réduit pas le fichier. L’original est conservé.',**target_info}
+                # Report the measured candidate, not an invented gain. Target mode's
+                # best includes the original and may not correspond to a generated file.
+                attempted={'attempted_bytes':best} if target is None else {}
+                hint=custom is None and target_info.get('target_status')!='already' and large_image_hint(inputs[0])
+                return {'saved':False,'before':before,'bytes':before,'message':'Ce niveau ne réduit pas le fichier. L’original est conservé.',**attempted,**target_info,**({'large_image_hint':True} if hint else {})}
             chosen=candidate
             compression_before=before
         else:

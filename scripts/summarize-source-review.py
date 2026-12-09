@@ -12,9 +12,11 @@ def sha(p):
         return hashlib.file_digest(f,'sha256').hexdigest()
 def main():
     if len(sys.argv)!=2 or sys.argv[1] not in (
-        'PDF-Minimal-1.1.0-macOS-arm64','PDF-Minimal-1.1.0-Windows-x64'):
-        raise ValueError('Expected an approved 1.1.0 platform stem')
+        'PDF-Minimal-1.1.0-macOS-arm64','PDF-Minimal-1.1.0-Windows-x64',
+        'PDF-Minimal-1.2.0-macOS-arm64','PDF-Minimal-1.2.0-Windows-x64'):
+        raise ValueError('Expected an approved platform stem')
     stem=sys.argv[1]
+    version=stem.split('-')[2]
     local=ROOT/'release-local'
     folder=local/'draft'/stem
     mac=stem.endswith('macOS-arm64')
@@ -22,7 +24,7 @@ def main():
     report=json.loads((folder/(stem+'-review.json')).read_text(encoding='utf-8'))
     bundle=folder/(stem+'-sources.zip')
     installer=folder/(stem+('.dmg' if mac else '.exe'))
-    assert inv['app_version']=='1.1.0' and inv['git_clean'] is True
+    assert inv['app_version']==version and inv['git_clean'] is True
     assert report['build_commit']==inv['git_commit'] and report['candidate']==inv['candidate']
     assert sha(installer)==inv['candidate']['sha256']
     assert installer.stat().st_size==inv['candidate']['bytes']
@@ -30,7 +32,7 @@ def main():
     with zipfile.ZipFile(bundle) as z:
         assert z.testzip() is None
         index=json.loads(z.read('SOURCE-INDEX.json'))
-        assert index['version']=='1.1.0'
+        assert index['version']==version
         assert index['build_commit']==inv['git_commit'] and index['candidate']==inv['candidate']
         assert 'application-source.zip' in z.namelist()
         assert ('homebrew-sources.zip' if mac else 'ghostscript-source/ghostpdl-10.08.0.tar.xz') in z.namelist()
