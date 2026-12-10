@@ -1,0 +1,88 @@
+name: Publish owner-approved retained 1.1.0
+on:
+  push:
+    branches: ['review/licenses-1.1.0']
+    paths: ['.github/workflows/publish-retained-1.1.0.yml']
+permissions:
+  contents: read
+concurrency:
+  group: publish-retained-1.1.0
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'gravouilj/pdf-minimal' && github.ref == 'refs/heads/review/licenses-1.1.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Assemble current supplementary notices
+        run: |
+          set -euo pipefail
+          expected=$(git show ae7d45e018258edf70077a918cf4a43f329f12e1:scripts/review-mac-lgpl-replacement.py | sha256sum | cut -d' ' -f1)
+          python3 scripts/package-1.1.0-review-notices.py "$RUNNER_TEMP/PDF-Minimal-1.1.0-additional-notices.zip" "$expected"
+      - name: Verify originals, attach current notices and publish existing stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          repo='gravouilj/pdf-minimal'
+          endpoint=f'repos/{repo}/releases/470621686'
+          commit='d96616976b40a75f04c2abff123efffb7bc3b606'
+          expected=[
+              ('PDF-Minimal-1.1.0-macOS-arm64.dmg','a29f17396815dfb5fa2ace6bf41aa86a8463f4ee863fea1f1ffc8156f72758cd',838085335),
+              ('PDF-Minimal-1.1.0-macOS-arm64-sources.zip','96816fdd51df78b8e50c468cbacaa6058e79683a52d19b97889fe412694d8bd3',838085642),
+              ('PDF-Minimal-1.1.0-Windows-x64.exe','58a3a6edf6004341fdf5841c32be9eb329790c858356f59dcb5e457604128f8c',838092661),
+              ('PDF-Minimal-1.1.0-Windows-x64-sources.zip','580bf88840cc2a7e3e6ebd6439057e00815901125e95f1b14e6ed8a691e5f520',838092842),
+              ('PDF-Minimal-1.1.0-review-notice-supplement.zip','9ff88d66a2096b187f8ab4913326ab64f25b6ec1d353c07ec5d10ae18a2234f1',845784731)]
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'PDF-Minimal-1.1.0-additional-notices.zip'
+          h=hashlib.sha256(p.read_bytes()).hexdigest()
+          def api(path,*args):
+              return json.loads(subprocess.check_output(['gh','api',path,*args],text=True))
+          def guard(r):
+              assert r['id']==470621686 and r['draft'] is True and not r['prerelease']
+              assert r['target_commitish']==commit and r['tag_name'] in ('v1.1.0','untagged-89a94c0e64b9636f9b33')
+              assert 'DO NOT PUBLISH YET' in r['body']
+              original=[a for a in r['assets'] if a['name']!=p.name]
+              assert sorted((a['name'],a['digest'],a['id'],a['state']) for a in original)==sorted((n,'sha256:'+d,i,'uploaded') for n,d,i in expected)
+              extra=[a for a in r['assets'] if a['name']==p.name]
+              assert len(extra)<=1 and all(a['state']=='uploaded' and a['digest']=='sha256:'+h for a in extra)
+              return extra
+          before=api(endpoint)
+          extra=guard(before)
+          ref=subprocess.run(['git','ls-remote','origin','refs/tags/v1.1.0','refs/tags/v1.1.0^{}'],check=True,capture_output=True,text=True).stdout.splitlines()
+          if ref:
+              assert any(line.split()[0]==commit for line in ref),'Existing tag does not point to exact candidate'
+          if not extra:
+              upload=before['upload_url'].split('{')[0]
+              assert upload==f'https://uploads.github.com/repos/{repo}/releases/470621686/assets'
+              subprocess.run(['gh','api','--method','POST',upload+'?name='+p.name,'-H','Content-Type: application/zip','--input',str(p)],check=True,stdout=subprocess.DEVNULL)
+          after=api(endpoint)
+          assert guard(after)
+          body=after['body'].split('# PDF Minimal 1.1.0',1)[1]
+          body='# PDF Minimal 1.1.0'+body
+          body=body.replace('The distribution reviewer must retain only approved platforms and their matching source and notice material before publication.','The matching source archives and additional notices are provided below.')
+          body=body.replace('Matching platform source archives and applicable recipient-facing notices must accompany every approved installer.','Matching platform source archives and additional third-party notices accompany these installers.')
+          body += '\n## Additional notices and review status / Notices complémentaires et état de la revue\n\n'
+          body += 'Use `PDF-Minimal-1.1.0-additional-notices.zip` (SHA-256: `'+h+'`) together with the original platform source archive. The earlier review-notice-supplement ZIP is retained for historical provenance and is superseded by the additional notices ZIP.\n\n'
+          body += 'Both installers passed automated build and runtime checks; independent interactive/offline Windows testing is not confirmed. Open-source licensing review remains incomplete for certain SDK-derived bindings, Microsoft runtime redistribution conditions and some source/notice obligations. No legal clearance or vendor endorsement is claimed. See the [review record](https://github.com/gravouilj/pdf-minimal/blob/c9a3b183cceebd0b261e0dfebe22b9e2f4c63b9a/review/1.1.0/OWNER-PUBLICATION-DECISION.md).\n\n'
+          body += 'Les deux installateurs ont passé les tests automatisés. Le test interactif Windows hors ligne indépendant et certains points de conformité des dépendances restent non confirmés. Aucune certification juridique ni approbation Apple ou Microsoft n’est revendiquée. La version macOS reste non notariée.\n'
+          payload={'tag_name':'v1.1.0','target_commitish':commit,'name':'PDF Minimal 1.1.0','body':body,'draft':False,'prerelease':False,'make_latest':'true'}
+          result=json.loads(subprocess.check_output(['gh','api','--method','PATCH',endpoint,'--input','-'],input=json.dumps(payload),text=True))
+          assert result['draft'] is False and result['prerelease'] is False and result['tag_name']=='v1.1.0'
+          assert result['published_at']
+          final=api(endpoint)
+          assert final['draft'] is False and final['tag_name']=='v1.1.0'
+          assert sorted((a['name'],a['digest'],a['id']) for a in final['assets'] if a['name']!=p.name)==sorted((n,'sha256:'+d,i) for n,d,i in expected)
+          assert any(a['name']==p.name and a['digest']=='sha256:'+h for a in final['assets'])
+          tag=api(f'repos/{repo}/git/ref/tags/v1.1.0')['object']
+          if tag['type']=='tag':
+              tag=api(f"repos/{repo}/git/tags/{tag['sha']}")['object']
+          assert tag['type']=='commit' and tag['sha']==commit
+          print('PUBLISHED',final['html_url'],final['published_at'],'original files preserved; new notice SHA-256',h)
+          PY

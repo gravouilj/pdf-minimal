@@ -1,0 +1,61 @@
+name: Compare retained 1.1 and 1.2 source inputs
+on:
+  push:
+    branches: ['review/licenses-1.1.0']
+    paths: ['.github/workflows/compare-1.2-source-inputs.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Read exact retained archive metadata and report differences
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,subprocess,zipfile,shutil
+          repo='gravouilj/pdf-minimal'
+          temp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          pairs={
+            'macOS':[(838085642,'96816fdd51df78b8e50c468cbacaa6058e79683a52d19b97889fe412694d8bd3'),(855924468,'fa81c303b7eefc08dc22db12e451a7fbfb8234763950c7c5c555d83431a115cd')],
+            'Windows':[(838092842,'580bf88840cc2a7e3e6ebd6439057e00815901125e95f1b14e6ed8a691e5f520'),(855919972,'faa2accc6451dd298b9382f8f6bec81c58845966f6440b36362a28b9874d0d91')]}
+          def digest(f):
+              return hashlib.file_digest(f,'sha256').hexdigest()
+          def members(z,prefixes):
+              result={}
+              for n in z.namelist():
+                  if not n.endswith('/') and n.startswith(prefixes):
+                      with z.open(n) as f:result[n]=digest(f)
+              return result
+          def delta(a,b):
+              return {'removed':sorted(a.keys()-b.keys()),'added':sorted(b.keys()-a.keys()),'changed':sorted(k for k in a.keys()&b.keys() if a[k]!=b[k])}
+          for platform,pair in pairs.items():
+              files=[]
+              for i,(asset,sha) in enumerate(pair):
+                  p=temp/f'{platform}-{i}.zip'
+                  with p.open('wb') as f:subprocess.run(['gh','api',f'repos/{repo}/releases/assets/{asset}','-H','Accept: application/octet-stream'],stdout=f,check=True)
+                  with p.open('rb') as f:assert digest(f)==sha
+                  files.append(p)
+              with zipfile.ZipFile(files[0]) as a,zipfile.ZipFile(files[1]) as b:
+                  x,y=[json.loads(z.read('SOURCE-INDEX.json')) for z in (a,b)]
+                  result={}
+                  for k in ('python_packages','rust_packages','npm_packages'):
+                      def keyed(i):return {t['name']+'@'+t['version']:t for t in i[k]}
+                      aa,bb=keyed(x),keyed(y)
+                      result[k]=delta(aa,bb)
+                      if k=='python_packages':
+                          result['python_metadata_differences']={n:{field:[aa[n].get(field),bb[n].get(field)] for field in aa[n].keys()|bb[n].keys() if aa[n].get(field)!=bb[n].get(field)} for n in aa.keys()&bb.keys() if aa[n]!=bb[n]}
+                  result['native_names']=delta(dict.fromkeys(x['worker_native_filenames']),dict.fromkeys(y['worker_native_filenames']))
+                  result['codec_versions_equal']=x['local_codec_versions']==y['local_codec_versions']
+                  result['source_members']=delta(members(a,('python-sources/','cpython-source/','rust-source/','ghostscript-source/')),members(b,('python-sources/','cpython-source/','rust-source/','ghostscript-source/')))
+                  if platform=='macOS':
+                      for z,i in ((a,0),(b,1)):
+                          with z.open('homebrew-sources.zip') as src,(temp/f'hb-{i}.zip').open('wb') as dst:shutil.copyfileobj(src,dst)
+                      with zipfile.ZipFile(temp/'hb-0.zip') as h1,zipfile.ZipFile(temp/'hb-1.zip') as h2:
+                          result['homebrew']=delta(members(h1,('recipes/','sources/')),members(h2,('recipes/','sources/')))
+                  print(platform,json.dumps(result,sort_keys=True),flush=True)
+              for p in files:p.unlink()
+          PY

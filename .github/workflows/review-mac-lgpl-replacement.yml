@@ -1,0 +1,33 @@
+name: Mac retained candidate LGPL replacement review
+on:
+  push:
+    branches: ['review/licenses-1.1.0']
+    paths:
+      - 'scripts/review-mac-lgpl-replacement.py'
+      - '.github/workflows/review-mac-lgpl-replacement.yml'
+permissions:
+  contents: read
+jobs:
+  replacement:
+    if: github.repository == 'gravouilj/pdf-minimal' && github.ref == 'refs/heads/review/licenses-1.1.0'
+    runs-on: macos-15
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.15.2'
+      - name: Fetch exact private draft files only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/gravouilj/pdf-minimal/releases/470621686 --jq '.draft and .tag_name == "v1.1.0" and .target_commitish == "d96616976b40a75f04c2abff123efffb7bc3b606"')" = true
+          mkdir "$RUNNER_TEMP/retained"
+          gh release download v1.1.0 --repo gravouilj/pdf-minimal --pattern PDF-Minimal-1.1.0-macOS-arm64.dmg --pattern PDF-Minimal-1.1.0-macOS-arm64-sources.zip --dir "$RUNNER_TEMP/retained"
+      - name: Verify original and exercise modified libraries in isolated copies
+        run: python3 scripts/review-mac-lgpl-replacement.py "$RUNNER_TEMP/retained" "$RUNNER_TEMP/lgpl-review"

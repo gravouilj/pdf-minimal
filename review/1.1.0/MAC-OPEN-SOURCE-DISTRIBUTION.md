@@ -1,0 +1,25 @@
+# macOS independent open-source distribution — decision record, 2026-12-07
+
+Owner direction: PDF Minimal remains open source (AGPL-3.0-only), free, distributed independently, and not notarized by Apple. No paid developer membership, Developer ID signing or App Store submission is requested. This is a review-branch record, not authorization to release.
+
+## Distinguish the three questions
+
+1. **Distribution rights.** Apple's published [Xcode and Apple SDKs Agreement](https://www.apple.com/legal/sla/docs/xcode.pdf), section 2.4, permits macOS app and library distribution without a separate written agreement subject to compliance with the SDK agreement. Sections 2.5–2.7 reserve Apple software rights and restrict copying and redistribution, with applicable-law and separately licensed code qualifications. The currently posted agreement was reviewed, not established as the exact agreement applicable to the original build.
+2. **Trust and installation.** The exact candidate build script uses ad-hoc signatures (codesign --sign -) for the worker, Ghostscript binaries and app. The successful [candidate run](https://github.com/gravouilj/pdf-minimal/actions/runs/47563406091) includes strict signature verification, installed runtime checks and GUI startup. This is not Developer ID signing, notarization, a malware scan or a guarantee of safety. Apple [recommends notarization](https://developer.apple.com/news/?id=saqachfa) and provides [official user guidance](https://support.apple.com/fr-fr/102445). No global security disabling; managed devices can refuse installation. Open-source status does not establish eligibility for a [fee waiver](https://developer.apple.com/help/account/membership/fee-waivers).
+3. **Open-source compliance.** The AGPL section 1 system-library exception may apply to standard OS frameworks; it does not automatically cover copied SDK materials or every third-party dependency. See [AGPL](https://www.gnu.org/licenses/agpl-3.0.html) and [GNU FAQ](https://www.gnu.org/licenses/gpl-faq.html). Neither notarization nor open-source status cures a missing redistribution grant.
+
+## Candidate-specific source packaging assessment
+
+Revision d96616976b40a75f04c2abff123efffb7bc3b606. Reviewed build.sh, .github/workflows/validate-1.1.0-installers.yml and scripts/assemble-draft-assets.py. The Mac job uses macos-15, native ARM64 and the installed build tools. The source assembler uses git archive of the exact app commit and collected dependency source/notice inputs; no explicit step to package Xcode or the entire macOS SDK was found in the reviewed workflow or assembler. This is positive evidence of packaging intent, not an exhaustive audit of the actual archives or generated binding contents. Exact Xcode/SDK version and applicable agreement remain to be established from retained build evidence. Do not infer the original version from a fresh runner.
+
+The upstream objc2 policy identifies SDK-derived bindings. See [attribution follow-up](OBJC2-ATTRIBUTION-FOLLOWUP.md). The EU Court of Justice [C-406/10](https://infocuria.curia.europa.eu/tabs/redirect/juris/liste.jsf?language=en&num=C-406%2F10) distinguishes functionality/programming languages from protected expression. This is a potential legal distinction for interface declarations, not a ruling on objc2, permission to copy Apple headers, or a determination of applicable contract law. A qualified review must distinguish interface information, any copied expressive content, binary linking and actual distributed sources.
+
+## Recipient-facing wording, proposed only
+
+FR: PDF Minimal est un logiciel libre sous licence AGPL-3.0-only. La version macOS Apple Silicon est signée ad hoc et n'est pas notariée par Apple. macOS peut afficher un avertissement ou bloquer son ouverture. Téléchargez uniquement depuis les liens officiels et vérifiez l'empreinte SHA-256. Consultez les instructions de sécurité d'Apple ; ne désactivez pas les protections du système. L'empreinte ne remplace pas une signature de confiance. Les appareils administrés peuvent interdire l'installation.
+
+EN: PDF Minimal is free and open-source software licensed under AGPL-3.0-only. The macOS Apple Silicon build is ad-hoc signed and not notarized by Apple. macOS may display a warning or block opening. Download only from official links and verify the SHA-256 checksum. Follow Apple's security guidance; do not disable system protections. A checksum does not replace a trusted signature. Managed devices may prohibit installation.
+
+## Decision
+
+Notarization is not a release gate for the chosen independent route; disclose its absence and verify ordinary supported installation. The remaining gates in FINAL-REVIEW.md are unchanged: actual SDK-derived content rights, complete attributions and source/notice access, other native dependencies/resources, Windows runtime rights and missing interactive/offline evidence. No new build, publication, agreement acceptance, membership or external submission. No changes to v1.0.0 or Product Hunt. The attached review ZIP has not been updated with this record.

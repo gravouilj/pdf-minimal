@@ -1,0 +1,4 @@
+a29f17396815dfb5fa2ace6bf41aa86a8463f4ee863fea1f1ffc8156f72758cd  PDF-Minimal-1.1.0-macOS-arm64.dmg
+96816fdd51df78b8e50c468cbacaa6058e79683a52d19b97889fe412694d8bd3  PDF-Minimal-1.1.0-macOS-arm64-sources.zip
+58a3a6edf6004341fdf5841c32be9eb329790c858356f59dcb5e457604128f8c  PDF-Minimal-1.1.0-Windows-x64.exe
+580bf88840cc2a7e3e6ebd6439057e00815901125e95f1b14e6ed8a691e5f520  PDF-Minimal-1.1.0-Windows-x64-sources.zip

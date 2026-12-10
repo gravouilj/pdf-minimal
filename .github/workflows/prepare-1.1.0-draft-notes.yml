@@ -1,0 +1,46 @@
+name: Prepare retained 1.1.0 draft notes only
+on:
+  push:
+    branches: ['review/licenses-1.1.0']
+    paths:
+      - '.github/workflows/prepare-1.1.0-draft-notes.yml'
+      - 'review/1.1.0/DRAFT-RELEASE-BODY.md'
+permissions:
+  contents: read
+jobs:
+  draft-notes:
+    if: github.repository == 'gravouilj/pdf-minimal' && github.ref == 'refs/heads/review/licenses-1.1.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Edit only retained unpublished release text
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib, subprocess
+          endpoint='repos/gravouilj/pdf-minimal/releases/470621686'
+          expected=[["PDF-Minimal-1.1.0-macOS-arm64.dmg","a29f17396815dfb5fa2ace6bf41aa86a8463f4ee863fea1f1ffc8156f72758cd",838085335],["PDF-Minimal-1.1.0-macOS-arm64-sources.zip","96816fdd51df78b8e50c468cbacaa6058e79683a52d19b97889fe412694d8bd3",838085642],["PDF-Minimal-1.1.0-Windows-x64.exe","58a3a6edf6004341fdf5841c32be9eb329790c858356f59dcb5e457604128f8c",838092661],["PDF-Minimal-1.1.0-Windows-x64-sources.zip","580bf88840cc2a7e3e6ebd6439057e00815901125e95f1b14e6ed8a691e5f520",838092842]]
+          def get():
+              return json.loads(subprocess.check_output(['gh','api',endpoint],text=True))
+          def guard(r):
+              assert r['id']==470621686 and r['draft'] is True and r['prerelease'] is False
+              assert r['tag_name']=='v1.1.0' and r['target_commitish']=='d96616976b40a75f04c2abff123efffb7bc3b606'
+              assert sorted((a['name'],a['digest'],a['id'],a['state']) for a in r['assets'])==sorted((n,'sha256:'+h,i,'uploaded') for n,h,i in expected)
+          before=get(); guard(before)
+          body=pathlib.Path('review/1.1.0/DRAFT-RELEASE-BODY.md').read_text()
+          assert 'DO NOT PUBLISH YET' in body
+          old="# PDF Minimal 1.1.0 — unpublished review candidate\n\n**DO NOT PUBLISH — final distribution and license review remains open.**\n\nThis draft retains the exact tested installers and corresponding source review archives for the two supported platforms. Automated installation/startup and native PDF tests are not legal clearance or interactive end-user validation.\n\nKeep unpublished until the final review is complete. See RELEASE-REVIEW-1.1.0.md in the repository. No public release assets from 1.0.0 are modified.\n"
+          assert before['body'] in (old,body), 'Draft edited by owner; do not overwrite'
+          if before['body']!=body:
+              payload=json.dumps({'body':body,'draft':True})
+              subprocess.run(['gh','api','--method','PATCH',endpoint,'--input','-'],input=payload,text=True,check=True,stdout=subprocess.DEVNULL)
+          after=get(); guard(after); assert after['body']==body
+          print('Updated draft release text only. All four original assets and target unchanged. Still unpublished.')
+          PY
