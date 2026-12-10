@@ -11,7 +11,7 @@ Compress, merge, convert and remove PDF pages locally. Free, open source and unl
 <!-- DOWNLOADS:BEGIN -->
 **Free download — choose your platform**
 
-[![Download macOS Apple Silicon (v1.0.0)](docs/downloads/macOS-arm64.svg)](https://github.com/gravouilj/pdf-minimal/releases/download/v1.0.0/PDF-Minimal-1.0.0-macOS-arm64.dmg)  [![Download Windows x64 (v1.0.0)](docs/downloads/Windows-x64.svg)](https://github.com/gravouilj/pdf-minimal/releases/download/v1.0.0/PDF-Minimal-1.0.0-Windows-x64.exe)
+[![Download macOS Apple Silicon (v1.2.0)](docs/downloads/macOS-arm64.svg)](https://github.com/gravouilj/pdf-minimal/releases/download/v1.2.0/PDF-Minimal-1.2.0-macOS-arm64.dmg)  [![Download Windows x64 (v1.2.0)](docs/downloads/Windows-x64.svg)](https://github.com/gravouilj/pdf-minimal/releases/download/v1.2.0/PDF-Minimal-1.2.0-Windows-x64.exe)
 
 Only use the installers linked here; never download assets whose names begin with `superseded-`.
 
@@ -19,14 +19,16 @@ Only use the installers linked here; never download assets whose names begin wit
 
 | Platform | Version | Installer |
 | --- | --- | --- |
-| macOS Apple Silicon | v1.0.0 | [Download DMG](https://github.com/gravouilj/pdf-minimal/releases/download/v1.0.0/PDF-Minimal-1.0.0-macOS-arm64.dmg) |
+| macOS Apple Silicon | v1.2.0 | [Download DMG](https://github.com/gravouilj/pdf-minimal/releases/download/v1.2.0/PDF-Minimal-1.2.0-macOS-arm64.dmg) |
 | macOS Intel | Not released | — |
-| Windows x64 | v1.0.0 | [Download EXE](https://github.com/gravouilj/pdf-minimal/releases/download/v1.0.0/PDF-Minimal-1.0.0-Windows-x64.exe) |
+| Windows x64 | v1.2.0 | [Download EXE](https://github.com/gravouilj/pdf-minimal/releases/download/v1.2.0/PDF-Minimal-1.2.0-Windows-x64.exe) |
 
 ### Release history — newest version first
 
 | Version | macOS Apple Silicon | macOS Intel | Windows x64 |
 | --- | --- | --- | --- |
+| [v1.2.0](https://github.com/gravouilj/pdf-minimal/releases/tag/v1.2.0) | [DMG](https://github.com/gravouilj/pdf-minimal/releases/download/v1.2.0/PDF-Minimal-1.2.0-macOS-arm64.dmg) | — | [EXE](https://github.com/gravouilj/pdf-minimal/releases/download/v1.2.0/PDF-Minimal-1.2.0-Windows-x64.exe) |
+| [v1.1.0](https://github.com/gravouilj/pdf-minimal/releases/tag/v1.1.0) | [DMG](https://github.com/gravouilj/pdf-minimal/releases/download/v1.1.0/PDF-Minimal-1.1.0-macOS-arm64.dmg) | — | [EXE](https://github.com/gravouilj/pdf-minimal/releases/download/v1.1.0/PDF-Minimal-1.1.0-Windows-x64.exe) |
 | [v1.0.0](https://github.com/gravouilj/pdf-minimal/releases/tag/v1.0.0) | [DMG](https://github.com/gravouilj/pdf-minimal/releases/download/v1.0.0/PDF-Minimal-1.0.0-macOS-arm64.dmg) | — | [EXE](https://github.com/gravouilj/pdf-minimal/releases/download/v1.0.0/PDF-Minimal-1.0.0-Windows-x64.exe) |
 
 [All releases and release notes](https://github.com/gravouilj/pdf-minimal/releases)
@@ -47,7 +49,7 @@ The `-sources.zip` archives contain source code and third-party materials for tr
 
 ### macOS first launch
 
-PDF Minimal 1.0.0 is ad-hoc signed, without an Apple Developer ID signature or Apple notarization. macOS Gatekeeper may therefore show an alert that Apple cannot check PDF Minimal for malicious software. This is a genuine security warning, not proof that malware was detected or that the app is safe.
+PDF Minimal 1.2.0 is ad-hoc signed, without an Apple Developer ID signature or Apple notarization. macOS Gatekeeper may therefore show an alert that Apple cannot check PDF Minimal for malicious software. This is a genuine security warning, not proof that malware was detected or that the app is safe.
 
 Only if you trust the official Enjevenir download, have verified its integrity, and choose to accept the risk of running non-notarized software:
 
@@ -72,7 +74,8 @@ Online tools such as iLovePDF Web are convenient, but their server-side tools re
 
 ## What can PDF Minimal do?
 
-- **Compress PDF files offline:** three compression levels powered by Ghostscript.
+- **Compress PDF files offline:** individual and batch compression, target file size, folder selection, custom DPI and grayscale, and contextual guidance if a file does not shrink.
+- **Optimize image-heavy PDFs:** optional JPEG recompression with three settings, a per-page extractable-text check before saving in JPEG mode, and first-page before/after comparison after successful individual compression. Text extraction comparison does not guarantee OCR quality or readability.
 - **Merge PDFs:** combine documents and change their order.
 - **Convert images to PDF:** JPG, PNG, WebP, TIFF, BMP; HEIC/HEIF via the macOS system decoder. HEIC/HEIF is not supported on Windows.
 - **Convert PDF to JPEG:** export pages as images locally.
@@ -94,7 +97,7 @@ Optional weekly update checks and a manual check use public GitHub release metad
 
 **Is PDF Minimal an offline alternative to iLovePDF?** Yes, for the four supported tool groups: PDF compression, merging, image/PDF conversion and page removal. It is not intended to reproduce every iLovePDF feature.
 
-**Is PDF Minimal available for Windows and Mac?** The initial release targets macOS Apple Silicon and Windows x64. Intel Mac is not yet validated. The download section above lists only published installers; see the release notes for installation requirements.
+**Is PDF Minimal available for Windows and Mac?** The current release targets macOS Apple Silicon and Windows x64. Intel Mac is not yet validated. The download section above lists only published installers; see the release notes for installation requirements.
 
 **How do I update PDF Minimal?** Use the Updates dialog or macOS application menu. Optional weekly checks are off by default. Download the matching installer and install it manually.
 
@@ -129,7 +132,7 @@ The table is an overview, not a complete license manifest. Native codecs, bundle
 
 ## Installation and source code
 
-The project aims to provide standalone installers; no development tools are needed by end users after installation. Windows setup may download Microsoft WebView2 if it is missing; PDF operations remain offline after installation. The initial 1.0.0 installers are not Apple-notarized or commercially signed. Follow the platform's security instructions only for a trusted download. See [build instructions](DEVELOPMENT.md), [distribution requirements](DISTRIBUTION.md) and [release process](RELEASE-PROCESS.md).
+The project aims to provide standalone installers; no development tools are needed by end users after installation. Windows setup may download Microsoft WebView2 if it is missing; PDF operations remain offline after installation. The current 1.2.0 installers are not Apple-notarized or commercially signed. Follow the platform's security instructions only for a trusted download. See [build instructions](DEVELOPMENT.md), [distribution requirements](DISTRIBUTION.md) and [release process](RELEASE-PROCESS.md).
 
 ## License
 
