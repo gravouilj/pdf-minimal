@@ -1,0 +1,133 @@
+name: Finalize owner-requested PDF Minimal 1.2.0
+on:
+  push:
+    branches: ['review/licenses-1.1.0']
+    paths: ['.github/workflows/publish-retained-1.2.0.yml']
+permissions:
+  contents: read
+concurrency:
+  group: publish-retained-1.2.0
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'gravouilj/pdf-minimal' && github.ref == 'refs/heads/review/licenses-1.1.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 36977650bfb1157eaa69b477369fdc17a009e64a
+          persist-credentials: false
+      - name: Assemble current recipient notices and verify candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,subprocess,urllib.request,zipfile
+          repo='gravouilj/pdf-minimal'
+          commit='ab3b87f672eaf1cdba55dde88aef3fc1059e0a2c'
+          endpoint=f'repos/{repo}/releases/475363756'
+          original={
+              'PDF-Minimal-1.2.0-macOS-arm64.dmg':(855924209,'af13fbb47df8592eea52efaa0784cb469f679edd92112f97402eef8878ceeb7a'),
+              'PDF-Minimal-1.2.0-macOS-arm64-sources.zip':(855924468,'fa81c303b7eefc08dc22db12e451a7fbfb8234763950c7c5c555d83431a115cd'),
+              'PDF-Minimal-1.2.0-Windows-x64.exe':(855919573,'d30a52bfba94fa29fe31cc6a398f587ae74fd013cfca60eb7a695b70e42ef028'),
+              'PDF-Minimal-1.2.0-Windows-x64-sources.zip':(855919972,'faa2accc6451dd298b9382f8f6bec81c58845966f6440b36362a28b9874d0d91')
+          }
+          supplement='PDF-Minimal-1.2.0-additional-notices.zip'
+          def api(path,*args):
+              return json.loads(subprocess.check_output(['gh','api',path,*args],text=True))
+          def guard(d):
+              assert d['id']==475363756 and d['draft'] and not d['prerelease'] and d['target_commitish']==commit
+              assert d['tag_name'] in ('v1.2.0','untagged-cd86025820c63aad0d91')
+              actual={a['name']:(a['id'],a['digest'].removeprefix('sha256:')) for a in d['assets'] if a['name']!=supplement}
+              assert actual==original and all(a['state']=='uploaded' for a in d['assets'])
+          for run,expected in [(48331824725,commit),(48331824743,commit),(48591703920,'6775b4b7f1b89b0b367a935bcd624b29dd7c6a29')]:
+              q=api(f'repos/{repo}/actions/runs/{run}')
+              assert q['status']=='completed' and q['conclusion']=='success' and q['head_sha']==expected
+          d=api(endpoint)
+          guard(d)
+          assert not any(a['name']==supplement for a in d['assets'])
+          assert not any(x['ref']=='refs/tags/v1.2.0' for x in api(f'repos/{repo}/git/matching-refs/tags/v1.2.0'))
+          temp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          root=pathlib.Path('review/1.1.0')
+          prior=(root/'RECIPIENT-SOURCE-GUIDE.md').read_text(encoding='utf-8')
+          mpl=prior[prior.index('## Mozilla Public License'):prior.index('## Additional notices')]
+          checks=''.join(h+'  '+n+'\n' for n,(_,h) in sorted(original.items()))
+          guide="""# PDF Minimal 1.2.0 — additional source and license information
+          
+          Exact build: """+commit+"""
+          
+          Use the matching platform source ZIP together with this additive supplement. PDF Minimal is AGPL-3.0-only; third-party licenses remain applicable. Source comparison run 48591703920 verified both generations of source archive hashes and found unchanged collected source members except the update of pyinstaller-hooks-contrib from 2026.10 to 2026.11. The new source archive contains that exact sdist. Standard hooks are GPL-2.0-or-later and runtime hooks Apache-2.0; the new upstream LICENSE is included. Registry metadata for Rust differs only by serde_json 1.0.154 to 1.0.157; its exact registry source is also included in this supplement. npm metadata, native filename lists, reported codec versions and the compared Homebrew recipes and source members match. This does not prove that every native binary is identical.
+          
+          The previous reviewed notice texts are carried forward for matching dependencies. Later objc2 and historical rust-objc notices are provenance, not proof of retrospective rights or exhaustive attribution. GNU gettext/libintl and libidn licenses preserve modification, replacement and debugging rights; see the sources and recipes in the matching macOS archive. Historical 1.1.0 library replacement instructions are provided as an example, not a validation of the 1.2.0 executable.
+          
+          """+mpl+"""
+          Outstanding: SDK-derived binding attribution and redistribution rights, Microsoft CRT grant and downstream conditions, complete corresponding-source and notice obligations (including JPEG XR source scope). No legal opinion or vendor endorsement is claimed. The owner requested release publication following disclosure of these unresolved questions; that instruction does not establish third-party rights. macOS remains ad-hoc signed and non-notarized. Automated installed-engine/startup tests are not independent human UI/offline testing. No automatic installation or changes to previous public releases.
+          """
+          crate=urllib.request.urlopen('https://static.crates.io/crates/serde_json/serde_json-1.0.157.crate',timeout=60).read()
+          assert hashlib.sha256(crate).hexdigest()=='debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc'
+          out=temp/supplement
+          with zipfile.ZipFile(out,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
+              z.writestr('README.md',guide)
+              z.writestr('SHA256SUMS.txt',checks)
+              z.writestr('rust-source/serde_json-1.0.157.crate',crate)
+              for p in sorted((root/'notices').rglob('*')):
+                  if p.is_file():z.write(p,p.relative_to(root).as_posix())
+              p=pathlib.Path('review/1.2.0/notices/pyinstaller-hooks-contrib-2026.11-LICENSE.txt')
+              z.write(p,'notices/'+p.name)
+              z.write(root/'CPython-Windows-crtlicense.txt','CPython-Windows-crtlicense.txt')
+              z.write(root/'MAC-LGPL-REPLACEMENT-GUIDE.md','historical/1.1.0-MAC-LGPL-REPLACEMENT-GUIDE.md')
+              z.write(pathlib.Path('scripts/review-mac-lgpl-replacement.py'),'historical/review-mac-lgpl-replacement.py')
+          with zipfile.ZipFile(out) as z:
+              assert z.testzip() is None
+              assert len(z.namelist())>=25
+          h=hashlib.sha256(out.read_bytes()).hexdigest()
+          d=api(endpoint)
+          guard(d)
+          upload=d['upload_url'].split('{')[0]
+          assert upload==f'https://uploads.github.com/repos/{repo}/releases/475363756/assets'
+          api(upload+'?name='+supplement,'--method','POST','-H','Content-Type: application/zip','--input',str(out))
+          d=api(endpoint)
+          guard(d)
+          assert len(d['assets'])==5 and any(a['name']==supplement and a['digest']=='sha256:'+h for a in d['assets'])
+          body="""# PDF Minimal 1.2.0
+          
+          Free, open-source (AGPL-3.0-only), unlimited and local PDF tools for macOS Apple Silicon and Windows x64.
+          
+          ## What's new / Nouveautés
+          
+          - Contextual help when standard compression does not reduce a PDF, with optional settings for scans and large images.
+          - Optional JPEG recompression with three settings; per-page extractable-text check before saving. Not a guarantee of OCR quality.
+          - Consistent single and batch result dialogs, retry unchanged files only, and compare the first page before/after a successful single-file compression.
+          - Security update: serde_json 1.0.157.
+          - Local processing, original files preserved, 11 languages; no automatic installation.
+          
+          En français : aide après une compression inefficace, réglages JPEG facultatifs, contrôle du texte extractible, résultats harmonisés et aperçu comparatif de la première page.
+          
+          ## Installation
+          
+          macOS Apple Silicon: ad-hoc signed, not notarized. Windows x64: not commercially signed; setup may require WebView2. Keep system security protections enabled.
+          
+          ## Sources, notices and review limitations
+          
+          Both native builds, installer startup and synthetic compression/text checks passed in [GitHub Actions](https://github.com/gravouilj/pdf-minimal/actions/runs/48331824725). Use the matching source ZIP and additional notices ZIP. [Source comparison](https://github.com/gravouilj/pdf-minimal/actions/runs/48591703920) verified collected source inputs and identified the two dependency updates. Independent human UI/offline testing is not established by these checks. SDK-derived binding rights and attribution, Microsoft CRT redistribution conditions and completeness of certain third-party source/notice obligations remain subject to review. No legal certification or vendor approval is claimed. Publication requested by the owner after disclosure of these limitations.
+          
+          ## SHA-256
+          
+          ```text
+          """+checks+h+'  '+supplement+'\n```\n'
+          payload={'tag_name':'v1.2.0','target_commitish':commit,'name':'PDF Minimal 1.2.0','body':body,'draft':False,'prerelease':False,'make_latest':'true'}
+          result=json.loads(subprocess.check_output(['gh','api','--method','PATCH',endpoint,'--input','-'],input=json.dumps(payload),text=True))
+          assert not result['draft'] and not result['prerelease'] and result['tag_name']=='v1.2.0' and result['published_at']
+          final=api(endpoint)
+          assert not final['draft'] and not final['prerelease'] and final['tag_name']=='v1.2.0'
+          assert {a['name']:(a['id'],a['digest'].removeprefix('sha256:')) for a in final['assets'] if a['name']!=supplement}==original
+          assert any(a['name']==supplement and a['digest']=='sha256:'+h for a in final['assets'])
+          tag=api(f'repos/{repo}/git/ref/tags/v1.2.0')['object']
+          if tag['type']=='tag':tag=api(f"repos/{repo}/git/tags/{tag['sha']}")['object']
+          assert tag['type']=='commit' and tag['sha']==commit
+          print('PUBLISHED',final['html_url'],final['published_at'],'notices sha256',h)
+          PY
