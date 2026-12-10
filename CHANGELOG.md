@@ -1,12 +1,12 @@
 # Changelog
 
-## 1.2.0 — Release candidate (not published)
+## 1.2.0 — Published 2026-12-10
 - Contextual guidance after a compression attempt produces no smaller copy, including sampled large-image resource hints and measured candidate size when available.
 - Optional custom JPEG recompression with three quality/size settings and per-page extractable-text comparison before saving. Text extraction comparison is not a guarantee of OCR correctness.
 - Consistent single and batch result dialogs, with a successful-files-only reduction summary and explicit retry of unchanged inputs.
 - On-demand first-page comparison after single-file compression; no uploads.
 - All eleven language variants; existing dependencies and voluntary manual update mechanism retained.
-- Source-level JavaScript, Python and Ghostscript synthetic tests passed on run 48330230137. The first native checks found a path-normalization test defect and new RustSec advisories in serde_json. Correct the test and require serde_json 1.0.157 (RUSTSEC-2026-0649, -0650, -0659). Revalidate all native installers; do not bypass the security gate.
+- Corrected native path normalization in tests and upgraded serde_json to 1.0.157 (RUSTSEC-2026-0649, -0650, -0659). Native security preflight 48331824743 and both installed candidate checks 48331824725 passed. The retained release was published after source comparison 48591703920 and supplemental notice assembly; outstanding distribution review and independent human UI/offline testing are disclosed in the release notes.
 
 ## 1.1.0 — Published 2026-12-07
 - Compress multiple PDFs individually in one operation. Keep originals and report saved, unchanged and failed documents.
